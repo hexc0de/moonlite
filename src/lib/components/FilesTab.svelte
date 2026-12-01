@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { ui, errorMessage } from '../ui.svelte';
@@ -169,9 +170,95 @@
     try {
       await moonraker.call('server.files.delete_file', { path: `gcodes/${filename}` });
       files = files.filter((f) => f.path !== filename);
+      selected.delete(filename);
     } catch (e) {
       ui.notify(errorMessage(e), 'error');
     }
+  }
+
+  // --- Multi-select & bulk delete -------------------------------------------
+
+  const selected = new SvelteSet<string>();
+  let lastClicked: string | null = null;
+  let deleting = $state(false);
+
+  /** The file of the loaded/running job can't be deleted (Moonraker refuses it anyway). */
+  function isLocked(path: string): boolean {
+    return printActive && moonraker.state.print.filename === path;
+  }
+
+  let selectable = $derived(filteredFiles.filter((f) => !isLocked(f.path)));
+  let selectedVisible = $derived(selectable.filter((f) => selected.has(f.path)).length);
+  let allSelected = $derived(selectable.length > 0 && selectedVisible === selectable.length);
+  let someSelected = $derived(selectedVisible > 0 && !allSelected);
+
+  // Drop selections for files that disappeared (deleted elsewhere, renamed, ...).
+  $effect(() => {
+    const existing = new Set(files.map((f) => f.path));
+    untrack(() => {
+      for (const p of [...selected]) if (!existing.has(p)) selected.delete(p);
+    });
+  });
+
+  function toggleAll() {
+    if (allSelected) {
+      for (const f of selectable) selected.delete(f.path);
+    } else {
+      for (const f of selectable) selected.add(f.path);
+    }
+  }
+
+  /** Shift+click selects the range from the previously clicked row. */
+  function toggleRow(path: string, e: MouseEvent) {
+    const on = !selected.has(path);
+    if (e.shiftKey && lastClicked && lastClicked !== path) {
+      const list = filteredFiles.map((f) => f.path);
+      const a = list.indexOf(lastClicked);
+      const b = list.indexOf(path);
+      if (a !== -1 && b !== -1) {
+        for (const p of list.slice(Math.min(a, b), Math.max(a, b) + 1)) {
+          if (isLocked(p)) continue;
+          if (on) selected.add(p);
+          else selected.delete(p);
+        }
+        lastClicked = path;
+        return;
+      }
+    }
+    if (on) selected.add(path);
+    else selected.delete(path);
+    lastClicked = path;
+  }
+
+  async function deleteSelected() {
+    const paths = files.map((f) => f.path).filter((p) => selected.has(p) && !isLocked(p));
+    if (paths.length === 0 || deleting) return;
+    const MAX_NAMES = 10;
+    let names = paths.slice(0, MAX_NAMES).map((p) => `• ${p}`).join('\n');
+    if (paths.length > MAX_NAMES) names += '\n' + i18n.t('and_more', { count: paths.length - MAX_NAMES });
+    const ok = await ui.confirm(i18n.t('confirm_delete_many', { count: paths.length, names }), { danger: true });
+    if (!ok) return;
+
+    deleting = true;
+    const removed = new Set<string>();
+    let lastError = '';
+    try {
+      for (const path of paths) {
+        try {
+          await moonraker.call('server.files.delete_file', { path: `gcodes/${path}` });
+          removed.add(path);
+          selected.delete(path);
+        } catch (e) {
+          lastError = errorMessage(e);
+        }
+      }
+    } finally {
+      deleting = false;
+      files = files.filter((f) => !removed.has(f.path));
+    }
+    const failed = paths.length - removed.size;
+    if (removed.size > 0) ui.notify(i18n.t('deleted_many', { count: removed.size }), 'success');
+    if (failed > 0) ui.notify(i18n.t('delete_failed_many', { count: failed, error: lastError }), 'error');
   }
 
   async function handleFileUpload(e: Event) {
@@ -237,6 +324,18 @@
     </div>
   </div>
 
+  {#if selected.size > 0}
+    <div class="selection-bar">
+      <span class="selection-count">{i18n.t('selected_count', { count: selected.size })}</span>
+      <button class="btn btn-secondary btn-sm" onclick={() => selected.clear()} disabled={deleting}>
+        {i18n.t('clear_selection')}
+      </button>
+      <button class="btn btn-danger btn-sm" onclick={deleteSelected} disabled={deleting}>
+        <Icon name="trash" /> {i18n.t('delete_selected')}
+      </button>
+    </div>
+  {/if}
+
   {#if loading && files.length === 0}
     <div class="loading-state">{i18n.t('loading_files')}</div>
   {:else if filteredFiles.length === 0}
@@ -246,6 +345,18 @@
       <table class="files-table">
         <thead>
           <tr>
+            <th class="th-check">
+              <input
+                type="checkbox"
+                class="row-check"
+                checked={allSelected}
+                indeterminate={someSelected}
+                disabled={selectable.length === 0}
+                onchange={toggleAll}
+                title={i18n.t('select_all')}
+                aria-label={i18n.t('select_all')}
+              />
+            </th>
             <th class="th-preview">{i18n.t('col_preview')}</th>
             <th>{i18n.t('col_filename')}</th>
             {#if columns.has('prints')}<th>{i18n.t('col_prints')}</th>{/if}
@@ -261,7 +372,21 @@
         </thead>
         <tbody>
           {#each filteredFiles as file (file.path)}
-            <tr class="file-row" class:active-print={moonraker.state.print.filename === file.path}>
+            <tr
+              class="file-row"
+              class:active-print={moonraker.state.print.filename === file.path}
+              class:selected={selected.has(file.path)}
+            >
+              <td class="td-check">
+                <input
+                  type="checkbox"
+                  class="row-check"
+                  checked={selected.has(file.path)}
+                  disabled={isLocked(file.path)}
+                  onclick={(e) => toggleRow(file.path, e)}
+                  aria-label={file.path}
+                />
+              </td>
               <td class="td-preview">
                 {#if file.thumbnail}
                   <ThumbPreview small={file.thumbnail} large={file.thumbnailLarge} alt={i18n.t('col_preview')} />
@@ -466,6 +591,42 @@
     box-shadow: inset 3px 0 0 #0284c7;
   }
 
+  .th-check, .td-check {
+    width: 1%;
+    padding-right: 0;
+  }
+  .row-check {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    display: block;
+    accent-color: #0284c7;
+    cursor: pointer;
+  }
+  .row-check:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+  }
+  .file-row.selected {
+    background: rgba(56, 189, 248, 0.06);
+  }
+
+  .selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: #18191c;
+    border: 1px solid #0284c7;
+    border-radius: 8px;
+  }
+  .selection-count {
+    flex: 1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #38bdf8;
+  }
+
   .th-preview, .td-preview {
     width: 56px;
   }
@@ -574,4 +735,7 @@
   .btn-success { background: #16a34a; color: white; }
   .btn-success:hover:not(:disabled) { background: #15803d; }
   .btn-success:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+  .btn-danger { background: #dc2626; color: white; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>

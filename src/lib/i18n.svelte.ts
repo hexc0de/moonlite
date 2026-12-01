@@ -169,6 +169,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     delete_action: 'Delete file',
     confirm_print_start: 'Start printing file "{name}"?',
     confirm_delete: 'Delete file "{name}"?',
+    select_all: 'Select all',
+    selected_count: 'Selected: {count}',
+    delete_selected: 'Delete selected',
+    clear_selection: 'Clear selection',
+    confirm_delete_many: 'Delete {count} files?\n\n{names}',
+    and_more: '…and {count} more',
+    deleted_many: 'Deleted files: {count}',
+    delete_failed_many: 'Could not delete {count} file(s): {error}',
 
     // BedMeshTab
     bedmesh_title: 'Bed Heightmap (Bed Mesh)',
@@ -451,6 +459,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     delete_action: 'Удалить файл',
     confirm_print_start: 'Запустить печать файла "{name}"?',
     confirm_delete: 'Удалить файл "{name}"?',
+    select_all: 'Выбрать все',
+    selected_count: 'Выбрано: {count}',
+    delete_selected: 'Удалить выбранные',
+    clear_selection: 'Снять выделение',
+    confirm_delete_many: 'Удалить файлов: {count}?\n\n{names}',
+    and_more: '…и ещё {count}',
+    deleted_many: 'Удалено файлов: {count}',
+    delete_failed_many: 'Не удалось удалить файлов: {count}: {error}',
 
     // BedMeshTab
     bedmesh_title: 'Карта высот стола (Bed Mesh)',
@@ -733,6 +749,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     delete_action: 'Usuń plik',
     confirm_print_start: 'Rozpocząć drukowanie pliku "{name}"?',
     confirm_delete: 'Usunąć plik "{name}"?',
+    select_all: 'Zaznacz wszystkie',
+    selected_count: 'Zaznaczono: {count}',
+    delete_selected: 'Usuń zaznaczone',
+    clear_selection: 'Odznacz',
+    confirm_delete_many: 'Usunąć pliki ({count})?\n\n{names}',
+    and_more: '…i jeszcze {count}',
+    deleted_many: 'Usunięto plików: {count}',
+    delete_failed_many: 'Nie udało się usunąć plików: {count}: {error}',
 
     // BedMeshTab
     bedmesh_title: 'Mapa wysokości stołu (Bed Mesh)',
@@ -1015,6 +1039,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     delete_action: 'Vydalić fajł',
     confirm_print_start: 'Zapuścić druk fajła "{name}"?',
     confirm_delete: 'Vydalić fajł "{name}"?',
+    select_all: 'Abrać usie',
+    selected_count: 'Abrana: {count}',
+    delete_selected: 'Vydalić abranyja',
+    clear_selection: 'Źniać vyłučeńnie',
+    confirm_delete_many: 'Vydalić fajły ({count})?\n\n{names}',
+    and_more: '…i jašče {count}',
+    deleted_many: 'Vydalena fajłaŭ: {count}',
+    delete_failed_many: 'Nie ŭdałosia vydalić fajłaŭ: {count}: {error}',
 
     // BedMeshTab
     bedmesh_title: 'Mapa vyšyń stała (Bed Mesh)',
