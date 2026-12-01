@@ -1034,7 +1034,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     upload_gcode: 'Zahruzić G-code',
     loading_files: 'Zahruzka fajłaŭ z pryntera...',
     no_files: 'Fajły G-code nia znojdzienyja',
-    printing_now: 'Ciapier drukujecca',
+    printing_now: 'Zaraz drukujecca',
     print_action: 'Druk',
     delete_action: 'Vydalić fajł',
     confirm_print_start: 'Zapuścić druk fajła "{name}"?',
