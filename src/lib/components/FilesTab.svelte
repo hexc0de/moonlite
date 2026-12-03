@@ -20,6 +20,8 @@
     thumbnail?: string;
     thumbnailLarge?: string;
     filament_type?: string;
+    /** Slicer filament profile(s), e.g. "PLA - Szpula3D". */
+    filament_name?: string;
     filament_colors?: string[];
     filament_total?: number;
     filament_weight?: number;
@@ -36,6 +38,7 @@
   const columns = new ColumnSet('moonlite_cols_files', [
     { id: 'prints', label: 'col_prints' },
     { id: 'material', label: 'col_material' },
+    { id: 'profile', label: 'col_filament_profile' },
     { id: 'layer', label: 'col_layer', visible: false },
     { id: 'filament', label: 'col_filament_plan' },
     { id: 'est', label: 'col_est_time' },
@@ -77,6 +80,13 @@
     }
   }
 
+  // Multi-material slicers list one profile per extruder separated by ';': show each name once.
+  function profileName(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const names = [...new Set(raw.split(';').map((n) => n.trim().replace(/^"|"$/g, '')).filter(Boolean))];
+    return names.length ? names.join(', ') : undefined;
+  }
+
   // Fetch metadata for the files the user actually sees first (after sort/search).
   async function loadMetadata(paths: string[]) {
     for (const path of paths) {
@@ -88,6 +98,7 @@
           f.thumbnail = moonraker.thumbnailUrl(path, meta.thumbnails, 'small');
           f.thumbnailLarge = moonraker.thumbnailUrl(path, meta.thumbnails, 'largest');
           f.filament_type = meta.filament_type;
+          f.filament_name = profileName(meta.filament_name);
           f.filament_colors = meta.filament_colors;
           f.filament_total = meta.filament_total;
           f.filament_weight = meta.filament_weight_total;
@@ -361,6 +372,7 @@
             <th>{i18n.t('col_filename')}</th>
             {#if columns.has('prints')}<th>{i18n.t('col_prints')}</th>{/if}
             {#if columns.has('material')}<th>{i18n.t('col_material')}</th>{/if}
+            {#if columns.has('profile')}<th>{i18n.t('col_filament_profile')}</th>{/if}
             {#if columns.has('layer')}<th>{i18n.t('col_layer')}</th>{/if}
             {#if columns.has('filament')}<th>{i18n.t('col_filament_plan')}</th>{/if}
             {#if columns.has('est')}<th>{i18n.t('col_est_time')}</th>{/if}
@@ -404,6 +416,9 @@
               {/if}
               {#if columns.has('material')}
                 <td><MaterialTag type={file.filament_type} colors={file.filament_colors} /></td>
+              {/if}
+              {#if columns.has('profile')}
+                <td class="profile" title={file.filament_name}>{file.filament_name ?? '—'}</td>
               {/if}
               {#if columns.has('layer')}
                 <td class="font-mono">{file.layer_height ? `${file.layer_height} mm` : '—'}</td>
@@ -668,6 +683,13 @@
     font-size: 0.7rem;
   }
 
+  .profile {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d1d5db;
+  }
   .est {
     color: #38bdf8;
   }
