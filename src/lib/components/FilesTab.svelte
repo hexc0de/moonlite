@@ -158,12 +158,11 @@
   }
 
   function formatDate(timestamp: number): string {
-    return new Date(timestamp * 1000).toLocaleString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return new Date(timestamp * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+
+  function formatTime(timestamp: number): string {
+    return new Date(timestamp * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   }
 
   async function startPrint(filename: string) {
@@ -445,7 +444,10 @@
                 <td class="font-mono text-muted">{formatSize(file.size)}</td>
               {/if}
               {#if columns.has('modified')}
-                <td class="font-mono text-muted">{formatDate(file.modified)}</td>
+                <td class="font-mono text-muted">
+                  <div>{formatDate(file.modified)}</div>
+                  <div class="sub">{formatTime(file.modified)}</div>
+                </td>
               {/if}
 
               <td class="td-actions">
@@ -490,7 +492,6 @@
     flex-direction: column;
     gap: 14px;
     width: 100%;
-    max-width: 1200px;
     margin: 0 auto;
     padding: 16px;
   }
@@ -582,13 +583,16 @@
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    padding: 10px 12px;
+    padding: 10px 8px;
     border-bottom: 1px solid #282a30;
-    white-space: nowrap;
+    /* Long titles (e.g. "Estimated Time") wrap instead of widening the column. */
+    white-space: normal;
+    line-height: 1.3;
+    vertical-align: bottom;
   }
 
   td {
-    padding: 8px 12px;
+    padding: 8px 8px;
     border-bottom: 1px solid #25272e;
     vertical-align: middle;
     color: #e5e7eb;
@@ -643,7 +647,7 @@
   }
 
   .th-preview, .td-preview {
-    width: 56px;
+    width: 44px;
   }
 
   .thumb-fallback {
@@ -667,7 +671,7 @@
   .td-filename {
     width: 100%;
     max-width: 0;
-    min-width: 180px;
+    min-width: 140px;
   }
 
   .file-title {
@@ -684,7 +688,7 @@
   }
 
   .profile {
-    max-width: 180px;
+    max-width: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -717,6 +721,11 @@
     padding: 4px 8px;
     border-radius: 4px;
     font-weight: 600;
+    /* Two short lines instead of one wide pill keeps the actions column narrow. */
+    white-space: normal;
+    max-width: 86px;
+    text-align: center;
+    line-height: 1.2;
   }
 
   .btn-delete {
