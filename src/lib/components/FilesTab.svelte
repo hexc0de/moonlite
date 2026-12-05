@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { moonraker } from '../moonraker.svelte';
+  import { moonraker, formatBytes, SYSTEM_LIMITS } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { ui, errorMessage } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
@@ -54,11 +54,16 @@
   let sortBy = $state<'date' | 'name' | 'size' | 'prints'>('date');
   let printActive = $derived(moonraker.isPrintActive);
 
+  let disk = $derived(moonraker.system.disk);
+  let diskPct = $derived(disk && disk.total ? (disk.used / disk.total) * 100 : 0);
+  let diskWarn = $derived(!!disk && (disk.free < SYSTEM_LIMITS.diskFreeBytes || diskPct > SYSTEM_LIMITS.diskUsedPct));
+
   // Paths whose metadata was already requested (avoids refetching on every re-sort/search).
   const metaRequested = new Set<string>();
 
   async function loadFiles() {
     loading = true;
+    moonraker.refreshDisk();
     try {
       const res = await moonraker.request('server.files.list', { root: 'gcodes' }, { path: '/server/files/list' });
       if (Array.isArray(res)) {
@@ -332,6 +337,17 @@
         <Icon name="refresh" />
       </button>
     </div>
+
+    {#if disk}
+      <div class="disk-row" class:warn={diskWarn}>
+        <Icon name="hard-drive" />
+        <div class="disk-bar"><i style:width="{diskPct}%"></i></div>
+        <span class="disk-text">
+          {i18n.t('disk_usage', { used: formatBytes(disk.used), total: formatBytes(disk.total) })}
+          · <strong>{i18n.t('disk_free', { free: formatBytes(disk.free) })}</strong>
+        </span>
+      </div>
+    {/if}
   </div>
 
   {#if selected.size > 0}
@@ -506,6 +522,39 @@
     padding: 12px 16px;
     border-radius: 8px;
     border: 1px solid #282a30;
+  }
+
+  .disk-row {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+  .disk-bar {
+    flex: 1;
+    max-width: 320px;
+    height: 6px;
+    border-radius: 3px;
+    background: #121316;
+    border: 1px solid #282a30;
+    overflow: hidden;
+  }
+  .disk-bar i {
+    display: block;
+    height: 100%;
+    background: #38bdf8;
+  }
+  .disk-row.warn .disk-bar i {
+    background: #facc15;
+  }
+  .disk-row.warn strong {
+    color: #facc15;
+  }
+  .disk-text strong {
+    font-weight: 600;
+    color: #e5e7eb;
   }
 
   .search-box {

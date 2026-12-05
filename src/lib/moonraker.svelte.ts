@@ -71,6 +71,68 @@ export interface PrinterState {
   };
 }
 
+/** One Klipper micro-controller ("mcu", "mcu extra_mcu", ...). */
+export interface McuStatus {
+  /** Klipper object name, e.g. "mcu extra_mcu". */
+  key: string;
+  /** Short name for display, e.g. "extra_mcu". */
+  name: string;
+  /** Chip from mcu_constants, e.g. "stm32f103xe". */
+  chip?: string;
+  version?: string;
+  /** Task load as a fraction: (avg + 3 * stddev) / 2.5 ms, as Mainsail/Fluidd compute it. */
+  load: number;
+  /** Fraction of time the MCU is awake. */
+  awake: number;
+  /** Measured clock, Hz. */
+  freq?: number;
+  /** Bytes re-sent to the MCU since Klipper started (lost or corrupted packets). */
+  retransmits: number;
+}
+
+/** Host and MCU health from Moonraker's machine/server APIs and Klipper's mcu objects. */
+export interface SystemState {
+  /** Overall CPU usage, %. */
+  cpu?: number;
+  memTotal?: number; // kB
+  memAvailable?: number; // kB
+  cpuTemp?: number | null;
+  /** Host boot time, epoch seconds (system_uptime is only in the initial proc_stats). */
+  bootTime?: number;
+  throttled?: { bits: number; flags: string[] } | null;
+  network?: { iface: string; bandwidth: number }; // bytes/s
+  /** Disk holding the gcodes folder, bytes. */
+  disk?: { total: number; used: number; free: number };
+  info: { arch?: string; cores?: number; distro?: string; kernel?: string; moonraker?: string; klipper?: string };
+  mcus: McuStatus[];
+}
+
+export type SystemWarningId = 'disk' | 'memory' | 'cpu_temp' | 'throttled' | 'mcu_load';
+
+export interface SystemWarning {
+  id: SystemWarningId;
+  /** Short value for the message, e.g. "0.78 GB" or "82%". */
+  value: string;
+}
+
+/** Thresholds for the header warning chip. */
+export const SYSTEM_LIMITS = {
+  diskFreeBytes: 1024 ** 3, // < 1 GB free
+  diskUsedPct: 85,
+  memAvailablePct: 10,
+  cpuTempC: 75,
+  mcuLoad: 0.8,
+};
+
+/** Klipper's MCU task budget used to turn task time into a load fraction. */
+const MCU_TASK_BUDGET_S = 0.0025;
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(0)} MB`;
+  return `${(bytes / 1024).toFixed(0)} KB`;
+}
+
 export interface LogMessage {
   id: number;
   time: string;
@@ -122,6 +184,10 @@ interface PeripheralObjects {
   heaterFan: string | null;
   controllerFan: string | null;
   filamentSensor: string | null;
+}
+
+function isMcuObject(name: string): boolean {
+  return name === 'mcu' || name.startsWith('mcu ');
 }
 
 /** JSON-RPC error returned by Moonraker/Klipper (as opposed to a local transport error). */
@@ -233,6 +299,8 @@ class MoonrakerClient {
     sensors: {},
     misc: {},
   });
+
+  system = $state<SystemState>({ info: {}, mcus: [] });
 
   logs = $state<LogMessage[]>([]);
   tempHistory = $state<TempPoint[]>([]);
@@ -379,6 +447,7 @@ class MoonrakerClient {
       this.startTempSampling();
       this.initKlippy();
       this.fetchSpoolmanData();
+      this.fetchSystemInfo();
     };
 
     socket.onmessage = (event) => {
@@ -489,6 +558,7 @@ class MoonrakerClient {
     try {
       const info = await this.call('printer.info');
       if (info?.hostname) this.printerName = info.hostname;
+      if (info?.software_version) this.system.info.klipper = info.software_version;
       this.state.klippy = info?.state ?? 'unknown';
       this.state.klippyMessage = info?.state_message ?? '';
 
@@ -507,6 +577,7 @@ class MoonrakerClient {
       this.state.sensors = {};
       this.state.misc = {};
       this.state.motion = { live_extruder_velocity: 0 };
+      this.system.mcus = [];
       if (sub?.status) {
         this.applyStatusUpdate(sub.status);
       }
@@ -541,6 +612,9 @@ class MoonrakerClient {
     const objects: Record<string, string[] | null> = Object.fromEntries(names.map((n) => [n, null]));
     // Only the extruder speed: live_position would push an update on every poll.
     if (has.has('motion_report')) objects.motion_report = ['live_extruder_velocity'];
+    for (const n of available) {
+      if (isMcuObject(n)) objects[n] = ['mcu_version', 'mcu_constants', 'last_stats'];
+    }
     return objects;
   }
 
@@ -607,8 +681,19 @@ class MoonrakerClient {
         this.filesTimer = setTimeout(() => {
           this.filesTimer = null;
           this.filesVersion++;
+          this.refreshDisk();
         }, 800);
         break;
+      case 'notify_proc_stat_update': {
+        const [stats] = msg.params ?? [];
+        if (stats) this.applyProcStats(stats);
+        break;
+      }
+      case 'notify_cpu_throttled': {
+        const [state] = msg.params ?? [];
+        if (state) this.system.throttled = state;
+        break;
+      }
     }
   }
 
@@ -651,6 +736,10 @@ class MoonrakerClient {
       }
     }
 
+    for (const [key, val] of Object.entries(update)) {
+      if (isMcuObject(key) && val) this.applyMcuUpdate(key, val as Record<string, any>);
+    }
+
     const { light, heaterFan, controllerFan, filamentSensor } = this.objects;
     const misc = this.state.misc;
     if (light && update[light] && 'value' in update[light]) misc.cameralight = update[light].value;
@@ -661,6 +750,106 @@ class MoonrakerClient {
     if (filamentSensor && update[filamentSensor] && 'filament_detected' in update[filamentSensor]) {
       misc.filament_detected = update[filamentSensor].filament_detected;
     }
+  }
+
+  private applyMcuUpdate(key: string, val: Record<string, any>) {
+    let mcu = this.system.mcus.find((m) => m.key === key);
+    if (!mcu) {
+      this.system.mcus.push({ key, name: key === 'mcu' ? 'mcu' : key.slice(4), load: 0, awake: 0, retransmits: 0 });
+      mcu = this.system.mcus[this.system.mcus.length - 1];
+    }
+    if (val.mcu_version) mcu.version = val.mcu_version;
+    if (val.mcu_constants?.MCU) mcu.chip = val.mcu_constants.MCU;
+    const st = val.last_stats;
+    if (st) {
+      if (typeof st.mcu_task_avg === 'number') {
+        mcu.load = (st.mcu_task_avg + 3 * (st.mcu_task_stddev ?? 0)) / MCU_TASK_BUDGET_S;
+      }
+      if (typeof st.mcu_awake === 'number') mcu.awake = st.mcu_awake / 5; // reported per 5 s window
+      if (typeof st.freq === 'number') mcu.freq = st.freq;
+      if (typeof st.bytes_retransmit === 'number') mcu.retransmits = st.bytes_retransmit;
+    }
+  }
+
+  // --- Host system ------------------------------------------------------------
+
+  /** One-time host details plus a first stats snapshot; later stats arrive via notify_proc_stat_update. */
+  private async fetchSystemInfo() {
+    const results = await Promise.allSettled([
+      this.call('machine.proc_stats'),
+      this.call('machine.system_info'),
+      this.call('server.info'),
+    ]);
+    const [stats, sys, server] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+    if (stats) {
+      this.applyProcStats(stats);
+      if (typeof stats.system_uptime === 'number') this.system.bootTime = Date.now() / 1000 - stats.system_uptime;
+      if ('throttled_state' in stats) this.system.throttled = stats.throttled_state;
+    }
+    const s = sys?.system_info;
+    if (s) {
+      this.system.info.arch = [s.cpu_info?.processor, s.cpu_info?.bits].filter(Boolean).join(', ') || undefined;
+      this.system.info.cores = s.cpu_info?.cpu_count;
+      this.system.info.distro = s.distribution?.name;
+      this.system.info.kernel = s.distribution?.kernel_version;
+    }
+    if (server?.moonraker_version) this.system.info.moonraker = server.moonraker_version;
+    this.refreshDisk();
+  }
+
+  private applyProcStats(stats: Record<string, any>) {
+    const sys = this.system;
+    if (typeof stats.system_cpu_usage?.cpu === 'number') sys.cpu = stats.system_cpu_usage.cpu;
+    if (stats.system_memory) {
+      sys.memTotal = stats.system_memory.total;
+      sys.memAvailable = stats.system_memory.available;
+    }
+    if ('cpu_temp' in stats) sys.cpuTemp = stats.cpu_temp;
+    if (stats.network) {
+      // The busiest real interface (skip loopback).
+      const ifaces = Object.entries(stats.network as Record<string, any>).filter(([name]) => name !== 'lo');
+      ifaces.sort((a, b) => (b[1].rx_bytes ?? 0) - (a[1].rx_bytes ?? 0));
+      const [name, net] = ifaces[0] ?? [];
+      if (name) sys.network = { iface: name, bandwidth: net.bandwidth ?? 0 };
+    }
+  }
+
+  /** Disk usage of the gcodes folder's filesystem (Moonraker returns it with a directory listing). */
+  async refreshDisk() {
+    try {
+      const res = await this.call('server.files.get_directory', { path: 'gcodes', extended: false });
+      if (res?.disk_usage) this.system.disk = res.disk_usage;
+    } catch {
+      // optional
+    }
+  }
+
+  get systemWarnings(): SystemWarning[] {
+    const sys = this.system;
+    const out: SystemWarning[] = [];
+    if (sys.disk && sys.disk.total > 0) {
+      const usedPct = (sys.disk.used / sys.disk.total) * 100;
+      if (sys.disk.free < SYSTEM_LIMITS.diskFreeBytes || usedPct > SYSTEM_LIMITS.diskUsedPct) {
+        out.push({ id: 'disk', value: formatBytes(sys.disk.free) });
+      }
+    }
+    if (sys.memTotal && sys.memAvailable !== undefined) {
+      const availPct = (sys.memAvailable / sys.memTotal) * 100;
+      if (availPct < SYSTEM_LIMITS.memAvailablePct) out.push({ id: 'memory', value: `${Math.round(availPct)}%` });
+    }
+    if (typeof sys.cpuTemp === 'number' && sys.cpuTemp > SYSTEM_LIMITS.cpuTempC) {
+      out.push({ id: 'cpu_temp', value: `${Math.round(sys.cpuTemp)}°C` });
+    }
+    // Low 4 bits = conditions active right now; higher bits only record that they happened since boot.
+    if (sys.throttled && (sys.throttled.bits & 0xf) !== 0) {
+      const now = sys.throttled.flags.filter((f) => !/^Previously/i.test(f));
+      out.push({ id: 'throttled', value: now.join(', ') });
+    }
+    const busy = sys.mcus.filter((m) => m.load > SYSTEM_LIMITS.mcuLoad);
+    if (busy.length) {
+      out.push({ id: 'mcu_load', value: busy.map((m) => `${m.name} ${Math.round(m.load * 100)}%`).join(', ') });
+    }
+    return out;
   }
 
   private onFilenameChanged(filename: string) {

@@ -9,6 +9,7 @@
   import ConsoleCard from './lib/components/ConsoleCard.svelte';
   import CameraCard from './lib/components/CameraCard.svelte';
   import SpoolmanCard from './lib/components/SpoolmanCard.svelte';
+  import SystemCard from './lib/components/SystemCard.svelte';
   import FilesTab from './lib/components/FilesTab.svelte';
   import HistoryTab from './lib/components/HistoryTab.svelte';
   import BedMeshTab from './lib/components/BedMeshTab.svelte';
@@ -18,7 +19,7 @@
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
   import { printCounts } from './lib/printCounts.svelte';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   type Tab = 'dashboard' | 'files' | 'history' | 'bedmesh' | 'config';
   let currentTab = $state<Tab>('dashboard');
@@ -36,6 +37,14 @@
       return;
     }
     currentTab = tab;
+  }
+
+  // Header warning chip: open the dashboard and bring the System card into view.
+  async function showSystem() {
+    await switchTab('dashboard');
+    if (currentTab !== 'dashboard') return;
+    await tick();
+    document.getElementById('system-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
@@ -114,7 +123,7 @@
 
   <!-- Right Main Area -->
   <div class="content-wrapper">
-    <Header />
+    <Header onShowSystem={showSystem} />
 
     {#if moonraker.error && !moonraker.connected}
       <div class="banner-error">
@@ -141,6 +150,7 @@
             <TempCard />
             <MiscCard />
             <SpoolmanCard />
+            <SystemCard />
           </div>
 
           <!-- Column 3: Extruder Controls, Camera, G-code Terminal/Log -->

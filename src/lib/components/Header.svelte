@@ -3,6 +3,11 @@
   import { moonraker } from '../moonraker.svelte';
   import { i18n, LOCALE_NAMES, type Locale } from '../i18n.svelte';
 
+  let { onShowSystem }: { onShowSystem?: () => void } = $props();
+
+  let warnings = $derived(moonraker.connected ? moonraker.systemWarnings : []);
+  let warningText = $derived(warnings.map((w) => i18n.t(`sysw_${w.id}`, { value: w.value })));
+
   let isEditingHost = $state(false);
   let inputHost = $state(moonraker.host);
   let inputPort = $state(moonraker.port);
@@ -53,6 +58,13 @@
           <span class="dot dot-offline"></span>
           {i18n.t('disconnected')}
         </span>
+      {/if}
+
+      {#if warnings.length}
+        <button class="badge badge-warning sys-warning" onclick={() => onShowSystem?.()} title={warningText.join('\n')}>
+          <Icon name="alert" />
+          {warningText[0]}{#if warnings.length > 1}<span class="more">+{warnings.length - 1}</span>{/if}
+        </button>
       {/if}
 
       {#if !isEditingHost}
@@ -171,6 +183,17 @@
   }
   .badge-success { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
   .badge-warning { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+  .sys-warning {
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .sys-warning:hover {
+    background: rgba(234, 179, 8, 0.25);
+  }
+  .sys-warning .more {
+    opacity: 0.8;
+    font-weight: 700;
+  }
   .badge-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
   .btn-text {
