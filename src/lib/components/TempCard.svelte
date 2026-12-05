@@ -21,15 +21,19 @@
     toolhead_temp: 'sensor_toolhead',
   };
 
-  let sensorRows = $derived(
-    Object.entries(sensors)
+  // One row per sensor name: the same probe is often configured both as `temperature_host soc`
+  // and `temperature_sensor soc`, which would show two identical lines.
+  let sensorRows = $derived.by(() => {
+    const seen = new Set<string>();
+    return Object.entries(sensors)
       .filter(([, v]) => typeof v.temperature === 'number')
       .map(([key, v]) => {
         const name = key.slice(key.indexOf(' ') + 1);
         const labelKey = SENSOR_LABELS[name.toLowerCase()];
-        return { key, label: labelKey ? i18n.t(labelKey) : name, temperature: v.temperature as number };
-      }),
-  );
+        return { key, name: name.toLowerCase(), label: labelKey ? i18n.t(labelKey) : name, temperature: v.temperature as number };
+      })
+      .filter((row) => !seen.has(row.name) && !!seen.add(row.name));
+  });
 
   function setExtruder(target: number) {
     moonraker.setExtruderTemp(target);

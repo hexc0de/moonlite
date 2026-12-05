@@ -5,14 +5,18 @@
   import { i18n } from '../i18n.svelte';
   import { storageGet, storageSet } from '../storage';
 
+  /** detailsOpen: always show versions (Configuration tab), without the expand toggle. */
+  let { detailsOpen = false }: { detailsOpen?: boolean } = $props();
+
   const EXPANDED_KEY = 'moonlite_system_expanded';
 
-  let expanded = $state(storageGet(EXPANDED_KEY) === '1');
+  let expandedPref = $state(storageGet(EXPANDED_KEY) === '1');
+  let expanded = $derived(detailsOpen || expandedPref);
   let sys = $derived(moonraker.system);
 
   function toggle() {
-    expanded = !expanded;
-    storageSet(EXPANDED_KEY, expanded ? '1' : '0');
+    expandedPref = !expandedPref;
+    storageSet(EXPANDED_KEY, expandedPref ? '1' : '0');
   }
 
   // Uptime only needs minute precision.
@@ -69,10 +73,14 @@
     <div class="title-with-icon">
       <h3><Icon name="cpu" /> {i18n.t('system_title')}</h3>
     </div>
-    <button class="expand-btn" onclick={toggle} title={i18n.t(expanded ? 'system_less' : 'system_more')}>
+    {#if detailsOpen}
       {#if uptime}<span class="uptime" title={i18n.t('system_uptime')}>{i18n.t('system_up', { time: uptime })}</span>{/if}
-      <span class="chevron" class:open={expanded}><Icon name="chevron-down" /></span>
-    </button>
+    {:else}
+      <button class="expand-btn" onclick={toggle} title={i18n.t(expanded ? 'system_less' : 'system_more')}>
+        {#if uptime}<span class="uptime" title={i18n.t('system_uptime')}>{i18n.t('system_up', { time: uptime })}</span>{/if}
+        <span class="chevron" class:open={expanded}><Icon name="chevron-down" /></span>
+      </button>
+    {/if}
   </div>
 
   <div class="section-label">
@@ -183,6 +191,10 @@
   .expand-btn:hover {
     color: #f3f4f6;
     background: #23252b;
+  }
+  .uptime {
+    font-size: 0.75rem;
+    color: #9ca3af;
   }
   .chevron {
     display: inline-flex;

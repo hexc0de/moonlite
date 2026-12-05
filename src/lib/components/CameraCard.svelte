@@ -81,7 +81,7 @@
 </script>
 
 <div class="card">
-  <div class="card-header">
+  <div class="card-header" class:collapsed={!isCameraActive} title={isCameraActive ? undefined : i18n.t('cam_off_desc')}>
     <div class="title-box">
       <h3><Icon name="camera" /> {i18n.t('camera_title')}</h3>
       <span class="badge {isCameraActive ? 'badge-on' : 'badge-off'}">
@@ -120,7 +120,8 @@
     </div>
   </div>
 
-  <!-- Camera Viewer -->
+  <!-- Camera Viewer: only while on, so a switched-off camera is a single header line. -->
+  {#if isCameraActive}
   <div class="view-container">
     {#if isCameraActive}
       {#if mode === 'stream'}
@@ -148,14 +149,6 @@
           <p>{i18n.t('camera_unavailable')}</p>
         </div>
       {/if}
-    {:else}
-      <div class="off-placeholder">
-        <div class="off-icon"><Icon name="camera-off" /></div>
-        <p>{i18n.t('cam_off_desc')}</p>
-        <button class="btn btn-primary btn-sm" onclick={toggleCamera}>
-          {i18n.t('show_image')}
-        </button>
-      </div>
     {/if}
   </div>
 
@@ -170,6 +163,7 @@
       <button class="btn btn-secondary btn-xs" onclick={() => isEditingUrl = false}><Icon name="close" /></button>
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>
@@ -191,6 +185,9 @@
     margin-bottom: 12px;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .card-header.collapsed {
+    margin-bottom: 0;
   }
 
   .title-box {
@@ -326,7 +323,6 @@
     font-size: 0.85rem;
     transition: all 0.15s ease;
   }
-  .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
   .btn-xs { padding: 3px 8px; font-size: 0.75rem; }
   .btn-primary { background: #0284c7; color: white; }
   .btn-primary:hover { background: #0369a1; }

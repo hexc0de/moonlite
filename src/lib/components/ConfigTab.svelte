@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import SystemCard from './SystemCard.svelte';
   import { untrack } from 'svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
@@ -181,6 +182,11 @@
       ></textarea>
     {/if}
   </div>
+
+  <!-- Versions and host health are handy while editing config (MCU firmware, Klipper build). -->
+  <aside class="system-pane">
+    <SystemCard detailsOpen />
+  </aside>
 </div>
 
 <style>
@@ -188,7 +194,7 @@
     display: flex;
     gap: 16px;
     height: calc(100vh - 90px);
-    max-width: 1400px;
+    max-width: 1720px;
     margin: 0 auto;
     padding: 16px;
     width: 100%;
@@ -261,6 +267,18 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .system-pane {
+    width: 320px;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  /* Narrow screens: the editor needs the room; the card stays on the dashboard. */
+  @media (max-width: 1250px) {
+    .system-pane {
+      display: none;
+    }
   }
 
   .editor-pane {

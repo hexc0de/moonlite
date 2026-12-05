@@ -19,9 +19,38 @@
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
   import { printCounts } from './lib/printCounts.svelte';
-  import { tick, untrack } from 'svelte';
+  import { tick, untrack, type Component } from 'svelte';
 
   type Tab = 'dashboard' | 'files' | 'history' | 'bedmesh' | 'config';
+
+  // Dashboard columns per available width. Each set is balanced so the columns end at
+  // roughly the same height (the old fixed 3 columns put four cards into the middle one).
+  const LAYOUTS: Record<1 | 2 | 3 | 4, Component[][]> = {
+    4: [
+      [StatusCard, JogCard],
+      [TempCard, MiscCard],
+      [ControlsCard, SpoolmanCard, SystemCard],
+      [CameraCard, ConsoleCard],
+    ],
+    // The camera sits under the print status: it starts switched off (one line), and when on
+    // it is the view you watch next to the progress.
+    3: [
+      [StatusCard, JogCard, CameraCard],
+      [TempCard, MiscCard, SpoolmanCard],
+      [ControlsCard, ConsoleCard, SystemCard],
+    ],
+    2: [
+      [StatusCard, JogCard, ControlsCard, ConsoleCard],
+      [TempCard, MiscCard, SpoolmanCard, CameraCard, SystemCard],
+    ],
+    1: [[StatusCard, TempCard, JogCard, ControlsCard, MiscCard, SpoolmanCard, CameraCard, ConsoleCard, SystemCard]],
+  };
+
+  /** Width of the content area (not the window: the sidebar collapses on small screens). */
+  let mainWidth = $state(0);
+  let columnCount = $derived<1 | 2 | 3 | 4>(
+    mainWidth >= 1700 ? 4 : mainWidth >= 890 ? 3 : mainWidth >= 700 ? 2 : mainWidth > 0 ? 1 : 3,
+  );
   let currentTab = $state<Tab>('dashboard');
 
   // Per-file print counters: recounted from the job history on every (re)connect.
@@ -135,30 +164,16 @@
       </div>
     {/if}
 
-    <main class="page-content">
+    <main class="page-content" bind:clientWidth={mainWidth}>
       {#if currentTab === 'dashboard'}
-        <!-- 3-Column Mainsail Grid covering 100% full width -->
-        <div class="dashboard-grid-3col">
-          <!-- Column 1: Print Status & Toolhead/Jog -->
-          <div class="grid-col">
-            <StatusCard />
-            <JogCard />
-          </div>
-
-          <!-- Column 2: Temperatures (with Live Canvas Graph), Machine/Fans/Sensors & Spoolman -->
-          <div class="grid-col">
-            <TempCard />
-            <MiscCard />
-            <SpoolmanCard />
-            <SystemCard />
-          </div>
-
-          <!-- Column 3: Extruder Controls, Camera, G-code Terminal/Log -->
-          <div class="grid-col">
-            <ControlsCard />
-            <CameraCard />
-            <ConsoleCard />
-          </div>
+        <div class="dashboard-grid cols-{columnCount}">
+          {#each LAYOUTS[columnCount] as column, i (`${columnCount}-${i}`)}
+            <div class="grid-col">
+              {#each column as Card}
+                <Card />
+              {/each}
+            </div>
+          {/each}
         </div>
       {:else if currentTab === 'files'}
         <div class="tab-wrapper">
@@ -355,7 +370,7 @@
   }
 
   /* 3-Column Grid with Mainsail-style balanced side margins on wide screens */
-  .dashboard-grid-3col {
+  .dashboard-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
@@ -364,6 +379,20 @@
     margin: 0 auto;
     width: 100%;
     box-sizing: border-box;
+    align-items: start;
+  }
+  .dashboard-grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 2560px;
+  }
+  .dashboard-grid.cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px 18px;
+  }
+  .dashboard-grid.cols-1 {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 12px;
   }
 
   .tab-wrapper {
@@ -381,12 +410,6 @@
   }
 
   /* Responsive Breakpoints */
-  @media (max-width: 1100px) {
-    .dashboard-grid-3col {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 14px 18px;
-    }
-  }
 
   @media (max-width: 820px) {
     .sidebar {
@@ -408,11 +431,4 @@
     }
   }
 
-  @media (max-width: 768px) {
-    .dashboard-grid-3col {
-      grid-template-columns: 1fr;
-      padding: 10px;
-      gap: 12px;
-    }
-  }
 </style>
