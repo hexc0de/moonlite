@@ -25,6 +25,11 @@ class UiStore {
   /** Set by ConfigTab while the editor holds unsaved changes. */
   configDirty = $state(false);
 
+  /** Dashboard edit mode (drag and hide cards). */
+  dashboardEditing = $state(false);
+  /** Moonlite settings dialog. */
+  settingsOpen = $state(false);
+
   private toastId = 0;
 
   confirm(message: string, opts: { danger?: boolean } = {}): Promise<boolean> {

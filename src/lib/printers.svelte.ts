@@ -2,6 +2,7 @@
 // The list lives in the local printer's Moonraker database, so it is entered once and
 // shows up in every browser; localStorage keeps a copy for a fast start and offline use.
 import { moonraker, homeTarget, targetBaseUrl, type Target } from './moonraker.svelte';
+import { dbGet, dbSet, fetchJson } from './homeDb';
 import { printCounts } from './printCounts.svelte';
 import { storageGet, storageRemove, storageSet } from './storage';
 
@@ -28,10 +29,8 @@ const LIST_KEY = 'moonlite_printers';
 const SELECTED_KEY = 'moonlite_printer';
 const LOCAL_NAME_KEY = 'moonlite_local_name';
 const URL_PARAM = 'printer';
-const DB_NAMESPACE = 'moonlite';
 const DB_KEY = 'printers';
 const STATUS_POLL_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 5_000;
 
 function isEntry(v: any): v is PrinterEntry {
   return v && typeof v.id === 'string' && typeof v.name === 'string' && typeof v.host === 'string' && v.host !== '';
@@ -66,12 +65,6 @@ function slugify(name: string): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'printer'
   );
-}
-
-async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
-  return res.json();
 }
 
 /** Result of checking an address before it is saved. */
@@ -262,10 +255,6 @@ class PrinterList {
     if (!new URLSearchParams(window.location.search).get(URL_PARAM)) storageSet(SELECTED_KEY, entry.id);
   }
 
-  private get dbUrl(): string {
-    return `${targetBaseUrl(homeTarget())}/server/database/item`;
-  }
-
   /** Reads the shared list; the first time it is missing, the local copy becomes the shared list. */
   private async loadShared() {
     await this.readShared();
@@ -280,10 +269,10 @@ class PrinterList {
   private async readShared() {
     let shared: PrinterEntry[] | null = null;
     try {
-      const res = await fetchJson(`${this.dbUrl}?namespace=${DB_NAMESPACE}&key=${DB_KEY}`);
-      shared = sanitize(res?.result?.value);
-    } catch (e: any) {
-      if (e?.status !== 404) return; // local Moonraker unreachable: keep the cached copy
+      const value = await dbGet(DB_KEY);
+      if (value !== undefined) shared = sanitize(value);
+    } catch {
+      return; // local Moonraker unreachable: keep the cached copy
     }
 
     if (shared === null) {
@@ -304,11 +293,7 @@ class PrinterList {
   private async save() {
     this.writeCache();
     try {
-      await fetchJson(this.dbUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ namespace: DB_NAMESPACE, key: DB_KEY, value: $state.snapshot(this.remote) }),
-      });
+      await dbSet(DB_KEY, $state.snapshot(this.remote));
     } catch (e) {
       console.warn('Could not save the printer list to Moonraker', e);
     }

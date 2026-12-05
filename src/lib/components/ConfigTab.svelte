@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import SystemCard from './SystemCard.svelte';
+  import { plugins, loadWidget, widget } from '../plugins.svelte';
   import { untrack } from 'svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
@@ -184,9 +184,13 @@
   </div>
 
   <!-- Versions and host health are handy while editing config (MCU firmware, Klipper build). -->
-  <aside class="system-pane">
-    <SystemCard detailsOpen />
-  </aside>
+  {#if plugins.enabled('system')}
+    <aside class="system-pane">
+      {#await loadWidget(widget('system')!) then SystemCard}
+        <SystemCard detailsOpen />
+      {/await}
+    </aside>
+  {/if}
 </div>
 
 <style>

@@ -4,9 +4,26 @@ Moonlite covers the everyday Mainsail features with a much smaller browser footp
 
 ---
 
-## 1. Mainsail-Style 3-Column Dashboard
+## 1. Dashboard (`src/lib/components/Dashboard.svelte`)
 
-The dashboard layout conforms to Mainsail's 3-column architecture, constrained with a centered maximum width (`max-width: 1720px; margin: 0 auto; padding: 16px 28px;`) so it looks comfortable on both standard 1080p displays and ultrawide monitors.
+The dashboard uses 4, 3, 2 or 1 columns depending on the width of the content area (≥ 1700, ≥ 890, ≥ 700 px, narrower). The default layout of every column count is balanced so the columns end at about the same height; the diagram below is the 3-column default.
+
+* **Customize dashboard** (Settings → Dashboard) switches to edit mode: every card becomes a tile that can be dragged between columns (mouse anywhere on the tile, touch by the grip so the page still scrolls), the eye button or the *Hidden cards* tray hides it, **Reset** returns this column count to the default.
+* Each column count keeps its own layout. Cards added later (a newly enabled plugin) go to the shortest column.
+* A click on the empty part of a card header collapses the card to its header; its buttons keep working.
+* Layouts, collapsed cards and plugin switches are stored in the Moonraker database (`moonlite` namespace, key `settings`) of the printer that serves the page, with a copy in `localStorage`.
+
+### Plugins (`src/lib/plugins.svelte.ts`)
+
+| Plugin | Brings | Needs |
+| :--- | :--- | :--- |
+| Camera | Camera card | — |
+| Spoolman | Spoolman card | Moonraker `spoolman` component |
+| System | System card, header warnings, versions pane in Configuration | — |
+| History | History tab | — |
+| Bed Mesh | Bed Mesh tab | — |
+
+Plugins are switched on and off in Settings → Plugins. Their components are separate chunks: a disabled plugin, or a card hidden in the current layout, is never downloaded.
 
 ```
 +-----------------------------------------------------------------------------------------+

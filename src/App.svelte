@@ -1,58 +1,33 @@
 <script lang="ts">
   import Icon from './lib/components/Icon.svelte';
   import Header from './lib/components/Header.svelte';
-  import StatusCard from './lib/components/StatusCard.svelte';
-  import ControlsCard from './lib/components/ControlsCard.svelte';
-  import TempCard from './lib/components/TempCard.svelte';
-  import JogCard from './lib/components/JogCard.svelte';
-  import MiscCard from './lib/components/MiscCard.svelte';
-  import ConsoleCard from './lib/components/ConsoleCard.svelte';
-  import CameraCard from './lib/components/CameraCard.svelte';
-  import SpoolmanCard from './lib/components/SpoolmanCard.svelte';
-  import SystemCard from './lib/components/SystemCard.svelte';
   import FilesTab from './lib/components/FilesTab.svelte';
-  import HistoryTab from './lib/components/HistoryTab.svelte';
-  import BedMeshTab from './lib/components/BedMeshTab.svelte';
+  import Dashboard from './lib/components/Dashboard.svelte';
+  import SettingsDialog from './lib/components/SettingsDialog.svelte';
   import ConfigTab from './lib/components/ConfigTab.svelte';
   import { moonraker } from './lib/moonraker.svelte';
   import { printers, LOCAL_ID } from './lib/printers.svelte';
+  import { plugins, loadTab } from './lib/plugins.svelte';
   import Dialogs from './lib/components/Dialogs.svelte';
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
   import { printCounts } from './lib/printCounts.svelte';
-  import { tick, untrack, type Component } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   type Tab = 'dashboard' | 'files' | 'history' | 'bedmesh' | 'config';
 
-  // Dashboard columns per available width. Each set is balanced so the columns end at
-  // roughly the same height (the old fixed 3 columns put four cards into the middle one).
-  const LAYOUTS: Record<1 | 2 | 3 | 4, Component[][]> = {
-    4: [
-      [StatusCard, JogCard],
-      [TempCard, MiscCard],
-      [ControlsCard, SpoolmanCard, SystemCard],
-      [CameraCard, ConsoleCard],
-    ],
-    // The camera sits under the print status: it starts switched off (one line), and when on
-    // it is the view you watch next to the progress.
-    3: [
-      [StatusCard, JogCard, CameraCard],
-      [TempCard, MiscCard, SpoolmanCard],
-      [ControlsCard, ConsoleCard, SystemCard],
-    ],
-    2: [
-      [StatusCard, JogCard, ControlsCard, ConsoleCard],
-      [TempCard, MiscCard, SpoolmanCard, CameraCard, SystemCard],
-    ],
-    1: [[StatusCard, TempCard, JogCard, ControlsCard, MiscCard, SpoolmanCard, CameraCard, ConsoleCard, SystemCard]],
-  };
-
-  /** Width of the content area (not the window: the sidebar collapses on small screens). */
-  let mainWidth = $state(0);
-  let columnCount = $derived<1 | 2 | 3 | 4>(
-    mainWidth >= 1700 ? 4 : mainWidth >= 890 ? 3 : mainWidth >= 700 ? 2 : mainWidth > 0 ? 1 : 3,
-  );
   let currentTab = $state<Tab>('dashboard');
+
+  // A tab whose plugin was switched off falls back to the dashboard.
+  $effect(() => {
+    if ((currentTab === 'history' || currentTab === 'bedmesh') && !plugins.enabled(currentTab)) currentTab = 'dashboard';
+  });
+
+  async function customizeDashboard() {
+    ui.settingsOpen = false;
+    await switchTab('dashboard');
+    if (currentTab === 'dashboard') ui.dashboardEditing = true;
+  }
 
   // Per-file print counters: recounted from the job history on every (re)connect.
   $effect(() => {
@@ -67,6 +42,7 @@
       return;
     }
     currentTab = tab;
+    ui.dashboardEditing = false;
   }
 
   // Header warning chip: open the dashboard and bring the System card into view.
@@ -89,6 +65,7 @@
 
 <svelte:window onbeforeunload={onBeforeUnload} />
 <Dialogs />
+<SettingsDialog onCustomize={customizeDashboard} />
 
 <div class="mainsail-layout">
   <!-- Mainsail-style Left Sidebar -->
@@ -119,23 +96,27 @@
         <span class="nav-text">{i18n.t('nav_files')}</span>
       </button>
 
-      <button 
-        class="nav-link" 
-        class:active={currentTab === 'history'} 
-        onclick={() => switchTab('history')}
-      >
-        <span class="nav-icon"><Icon name="history" /></span>
-        <span class="nav-text">{i18n.t('nav_history')}</span>
-      </button>
+      {#if plugins.enabled('history')}
+        <button 
+          class="nav-link" 
+          class:active={currentTab === 'history'} 
+          onclick={() => switchTab('history')}
+        >
+          <span class="nav-icon"><Icon name="history" /></span>
+          <span class="nav-text">{i18n.t('nav_history')}</span>
+        </button>
+      {/if}
 
-      <button 
-        class="nav-link" 
-        class:active={currentTab === 'bedmesh'} 
-        onclick={() => switchTab('bedmesh')}
-      >
-        <span class="nav-icon"><Icon name="bed-mesh" /></span>
-        <span class="nav-text">{i18n.t('nav_bedmesh')}</span>
-      </button>
+      {#if plugins.enabled('bedmesh')}
+        <button 
+          class="nav-link" 
+          class:active={currentTab === 'bedmesh'} 
+          onclick={() => switchTab('bedmesh')}
+        >
+          <span class="nav-icon"><Icon name="bed-mesh" /></span>
+          <span class="nav-text">{i18n.t('nav_bedmesh')}</span>
+        </button>
+      {/if}
 
       <button 
         class="nav-link" 
@@ -146,6 +127,11 @@
         <span class="nav-text">{i18n.t('nav_config')}</span>
       </button>
     </nav>
+
+    <button class="nav-link settings-link" class:active={ui.settingsOpen} onclick={() => (ui.settingsOpen = true)}>
+      <span class="nav-icon"><Icon name="sliders" /></span>
+      <span class="nav-text">{i18n.t('settings_open')}</span>
+    </button>
 
     <div class="sidebar-footer">
       <div class="printer-tag">
@@ -173,30 +159,26 @@
       </div>
     {/if}
 
-    <main class="page-content" bind:clientWidth={mainWidth}>
+    <main class="page-content">
       <!-- Recreated on a printer switch: no file list, editor or mesh of one printer survives into another. -->
       {#key printers.currentId}
       {#if currentTab === 'dashboard'}
-        <div class="dashboard-grid cols-{columnCount}">
-          {#each LAYOUTS[columnCount] as column, i (`${columnCount}-${i}`)}
-            <div class="grid-col">
-              {#each column as Card}
-                <Card />
-              {/each}
-            </div>
-          {/each}
-        </div>
+        <Dashboard />
       {:else if currentTab === 'files'}
         <div class="tab-wrapper">
           <FilesTab onPrintStarted={() => switchTab('dashboard')} />
         </div>
       {:else if currentTab === 'history'}
         <div class="tab-wrapper">
-          <HistoryTab onPrintStarted={() => switchTab('dashboard')} />
+          {#await loadTab('history') then HistoryTab}
+            <HistoryTab onPrintStarted={() => switchTab('dashboard')} />
+          {/await}
         </div>
       {:else if currentTab === 'bedmesh'}
         <div class="tab-wrapper">
-          <BedMeshTab />
+          {#await loadTab('bedmesh') then BedMeshTab}
+            <BedMeshTab />
+          {/await}
         </div>
       {:else if currentTab === 'config'}
         <div class="tab-wrapper">
@@ -298,6 +280,10 @@
     font-weight: 600;
   }
 
+  .settings-link {
+    margin: 0 10px 10px;
+  }
+
   .nav-icon {
     font-size: 1.1rem;
     width: 24px;
@@ -388,31 +374,6 @@
   }
 
   /* 3-Column Grid with Mainsail-style balanced side margins on wide screens */
-  .dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    padding: 16px 28px;
-    max-width: 1720px;
-    margin: 0 auto;
-    width: 100%;
-    box-sizing: border-box;
-    align-items: start;
-  }
-  .dashboard-grid.cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-width: 2560px;
-  }
-  .dashboard-grid.cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 14px 18px;
-  }
-  .dashboard-grid.cols-1 {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 10px;
-    gap: 12px;
-  }
-
   .tab-wrapper {
     max-width: 1720px;
     margin: 0 auto;
@@ -420,12 +381,6 @@
     box-sizing: border-box;
   }
 
-  .grid-col {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-  }
 
   /* Responsive Breakpoints */
 

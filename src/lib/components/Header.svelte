@@ -3,11 +3,12 @@
   import PrinterSwitcher from './PrinterSwitcher.svelte';
   import { moonraker } from '../moonraker.svelte';
   import { printers } from '../printers.svelte';
+  import { plugins } from '../plugins.svelte';
   import { i18n, LOCALE_NAMES, type Locale } from '../i18n.svelte';
 
   let { onShowSystem }: { onShowSystem?: () => void } = $props();
 
-  let warnings = $derived(moonraker.connected ? moonraker.systemWarnings : []);
+  let warnings = $derived(moonraker.connected && plugins.enabled('system') ? moonraker.systemWarnings : []);
   let warningText = $derived(warnings.map((w) => i18n.t(`sysw_${w.id}`, { value: w.value })));
 
   let isLangOpen = $state(false);

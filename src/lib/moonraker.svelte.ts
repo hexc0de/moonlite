@@ -310,6 +310,8 @@ class MoonrakerClient {
   state = $state<PrinterState>(initialState());
 
   system = $state<SystemState>({ info: {}, mcus: [] });
+  /** Moonraker components (server.info), e.g. 'spoolman'; null until known. */
+  components = $state<string[] | null>(null);
 
   logs = $state<LogMessage[]>([]);
   tempHistory = $state<TempPoint[]>([]);
@@ -411,6 +413,7 @@ class MoonrakerClient {
   private resetPrinterData() {
     this.state = initialState();
     this.system = { info: {}, mcus: [] };
+    this.components = null;
     this.logs = [];
     this.tempHistory = [];
     this.printerName = '';
@@ -813,6 +816,7 @@ class MoonrakerClient {
       this.system.info.kernel = s.distribution?.kernel_version;
     }
     if (server?.moonraker_version) this.system.info.moonraker = server.moonraker_version;
+    if (Array.isArray(server?.components)) this.components = server.components;
     this.refreshDisk();
   }
 

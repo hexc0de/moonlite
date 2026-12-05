@@ -19,7 +19,7 @@ Welcome to the **Moonlite** documentation. This directory contains detailed guid
    - Troubleshooting connection, CORS and camera issues.
 
 3. [**Feature Reference**](./FEATURES.md)
-   - 3-Column Mainsail-style Dashboard layout.
+   - Customizable dashboard (drag, hide and collapse cards) and built-in plugins.
    - Dynamic Standby mode (5 newest G-code files with instant print).
    - Active Print mode (3D model render, layer metrics, ETA, and progress).
    - Integrated Spoolman filament tracker (authentic 3-spoke vector spool).

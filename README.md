@@ -16,13 +16,14 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 
 * **Leak-Resistant Visuals**: Native HTML5 Canvas for temperature curves (bounded 60-sample buffer) and plain SVG for the status donut and activity charts. No Chart.js, no ApexCharts, no D3.js.
 * **On-Demand Camera**: The camera is off by default. When turned on it either refreshes a JPEG snapshot every 2 seconds or shows the live MJPEG stream.
-* **Tiny Footprint**: The production JS bundle is **~50 kB gzipped**.
+* **Tiny Footprint**: The JS loaded at start is **~80 kB gzipped**; plugins (camera, Spoolman, system, history, bed mesh) are separate chunks loaded only when enabled and shown.
 
 ---
 
 ## ✨ Features at a Glance
 
-* **3-Column Mainsail Layout**: Comfortable on standard displays and centered with max-width boundaries for ultrawide screens.
+* **Customizable Dashboard**: 4, 3, 2 or 1 columns by available width. **Customize dashboard** (Settings) lets you drag cards between columns and hide them, separately for every column count; a click on a card header collapses it. Layouts are stored on the printer and shared by every browser.
+* **Built-in Plugins**: Camera, Spoolman, System, History and Bed Mesh can be switched off in Settings; a disabled plugin is never downloaded, and Spoolman hides itself on printers without the Moonraker `spoolman` component.
 * **Dynamic Standby Mode**: When printer is idle, automatically displays the **5 newest uploaded G-code files** with full slicer metadata, filament usage, and instant 1-click print buttons.
 * **Active Print Monitor**: Centered 3D model render thumbnail, circular progress, layer progress, ETA, speeds, and extrusion flow.
 * **Completed Print Actions**: Mainsail-style 🧹 **Clear (Reset)** button (`SDCARD_RESET_FILE`) and 🖨️ **Reprint** button.
