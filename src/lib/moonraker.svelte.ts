@@ -1,5 +1,4 @@
 import { i18n } from './i18n.svelte';
-import { storageGet, storageRemove, storageSet } from './storage';
 import { errorMessage, ui } from './ui.svelte';
 
 export interface PrinterState {
@@ -211,6 +210,7 @@ const CORE_OBJECTS = [
 ];
 
 const RPC_TIMEOUT_MS = 10_000;
+const CONNECT_TIMEOUT_MS = 8_000;
 const RECONNECT_MIN_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
 const KLIPPY_RETRY_MS = 5_000;
@@ -227,23 +227,29 @@ function dirname(path: string): string {
   return idx === -1 ? '' : path.slice(0, idx + 1);
 }
 
+export interface Target {
+  host: string;
+  port: string;
+}
+
 /**
- * Where to find Moonraker by default:
- * - an address the user saved in the header editor wins;
- * - otherwise the page's own origin: in production nginx proxies /websocket and
- *   /server to Moonraker, in development the Vite dev server does the same when
- *   VITE_PRINTER_HOST is set (no CORS, works over HTTPS);
+ * The Moonraker behind this page (the "local" printer):
+ * - in production nginx proxies /websocket and /server on the page's own origin;
+ * - in development the Vite dev server does the same when VITE_PRINTER_HOST is set
+ *   (no CORS, works over HTTPS);
  * - a dev server without VITE_PRINTER_HOST talks to Moonraker on the page host, port 7125.
  */
-function defaultTarget(): { host: string; port: string; auto: boolean } {
-  const storedHost = storageGet('klipper_host');
-  if (storedHost) {
-    return { host: storedHost, port: storageGet('klipper_port') ?? '7125', auto: false };
-  }
+export function homeTarget(): Target {
   if (import.meta.env.PROD || import.meta.env.VITE_PRINTER_HOST) {
-    return { host: window.location.hostname, port: window.location.port, auto: true };
+    return { host: window.location.hostname, port: window.location.port };
   }
-  return { host: window.location.hostname || 'localhost', port: '7125', auto: true };
+  return { host: window.location.hostname || 'localhost', port: '7125' };
+}
+
+/** http(s)://host[:port] for a Moonraker target, with the page's protocol. */
+export function targetBaseUrl(target: Target): string {
+  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  return `${protocol}//${target.port ? `${target.host}:${target.port}` : target.host}`;
 }
 
 function emptyPrint(): PrinterState['print'] {
@@ -259,46 +265,49 @@ function emptyPrint(): PrinterState['print'] {
   };
 }
 
+function initialState(): PrinterState {
+  return {
+  klippy: 'disconnected',
+  klippyMessage: '',
+  print: emptyPrint(),
+  display_status: {
+    progress: 0,
+    message: '',
+  },
+  virtual_sdcard: {
+    progress: 0,
+    file_position: 0,
+    file_size: 0,
+    is_active: false,
+  },
+  extruder: { temperature: 0, target: 0, power: 0 },
+  heater_bed: { temperature: 0, target: 0, power: 0 },
+  toolhead: { position: [0, 0, 0, 0], homed_axes: '' },
+  fan: { speed: 0 },
+  gcode_move: {
+    gcode_position: [0, 0, 0, 0],
+    speed_factor: 1,
+    extrude_factor: 1,
+  },
+  motion: { live_extruder_velocity: 0 },
+  sensors: {},
+  misc: {},
+};
+}
+
 class MoonrakerClient {
   host = $state('');
   port = $state('');
-  /** True when the address was not set explicitly by the user. */
-  autoHost = $state(true);
   connected = $state(false);
   connecting = $state(false);
   error = $state<string | null>(null);
-  printerName = $state('Klipper');
+  /** Host name reported by Klipper (printer.info); empty until known. */
+  printerName = $state('');
 
   // Safety Lock: on by default to prevent accidental clicks while printing!
   safetyLock = $state(true);
 
-  state = $state<PrinterState>({
-    klippy: 'disconnected',
-    klippyMessage: '',
-    print: emptyPrint(),
-    display_status: {
-      progress: 0,
-      message: '',
-    },
-    virtual_sdcard: {
-      progress: 0,
-      file_position: 0,
-      file_size: 0,
-      is_active: false,
-    },
-    extruder: { temperature: 0, target: 0, power: 0 },
-    heater_bed: { temperature: 0, target: 0, power: 0 },
-    toolhead: { position: [0, 0, 0, 0], homed_axes: '' },
-    fan: { speed: 0 },
-    gcode_move: {
-      gcode_position: [0, 0, 0, 0],
-      speed_factor: 1,
-      extrude_factor: 1,
-    },
-    motion: { live_extruder_velocity: 0 },
-    sensors: {},
-    misc: {},
-  });
+  state = $state<PrinterState>(initialState());
 
   system = $state<SystemState>({ info: {}, mcus: [] });
 
@@ -334,13 +343,7 @@ class MoonrakerClient {
   private destroyed = false;
   private klippyInitRunning = false;
 
-  constructor() {
-    const target = defaultTarget();
-    this.host = target.host;
-    this.port = target.port;
-    this.autoHost = target.auto;
-    this.connect();
-  }
+  // No connection until setTarget(): the printer list decides which Moonraker to use.
 
   /** Subscribe to notify_history_changed ({action: 'added' | 'finished', job}); returns an unsubscribe function. */
   onHistoryChanged(fn: (event: { action: string; job?: any }) => void): () => void {
@@ -361,8 +364,7 @@ class MoonrakerClient {
   }
 
   get baseUrl(): string {
-    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-    return `${protocol}//${this.address}`;
+    return targetBaseUrl(this);
   }
 
   apiUrl(path: string): string {
@@ -390,25 +392,32 @@ class MoonrakerClient {
     return this.fileUrl('gcodes', dirname(gcodePath) + best.relative_path);
   }
 
-  /** Pass an empty host to return to automatic detection. */
-  setHost(newHost: string, newPort: string = '7125') {
-    if (newHost) {
-      this.host = newHost;
-      this.port = newPort;
-      this.autoHost = false;
-      storageSet('klipper_host', newHost);
-      storageSet('klipper_port', newPort);
-    } else {
-      storageRemove('klipper_host');
-      storageRemove('klipper_port');
-      const target = defaultTarget();
-      this.host = target.host;
-      this.port = target.port;
-      this.autoHost = true;
-    }
+  /**
+   * Connect to another Moonraker. Everything learned from the previous one (status,
+   * temperatures, console, system info, spool) is dropped first, so no value of one
+   * printer is ever shown for another.
+   */
+  setTarget(target: Target) {
+    if (this.ws && target.host === this.host && target.port === this.port) return;
     this.disconnect();
+    this.resetPrinterData();
+    this.host = target.host;
+    this.port = target.port;
+    this.error = null;
     this.reconnectDelay = RECONNECT_MIN_MS;
     this.connect();
+  }
+
+  private resetPrinterData() {
+    this.state = initialState();
+    this.system = { info: {}, mcus: [] };
+    this.logs = [];
+    this.tempHistory = [];
+    this.printerName = '';
+    this.spoolman = { spool_id: null, spool: null, loading: false };
+    this.objects = { light: null, heaterFan: null, controllerFan: null, filamentSensor: null };
+    if (this.filesTimer) clearTimeout(this.filesTimer);
+    this.filesTimer = null;
   }
 
   // --- Connection lifecycle -------------------------------------------------
@@ -435,9 +444,18 @@ class MoonrakerClient {
     }
     this.ws = socket;
 
+    // A powered-off host on the LAN may never answer: give up after a while so the error
+    // (and the hint for remote printers) shows instead of an endless "Connecting".
+    const openTimer = setTimeout(() => {
+      if (this.ws !== socket || socket.readyState !== WebSocket.CONNECTING) return;
+      this.error = 'Connection timed out';
+      socket.close();
+    }, CONNECT_TIMEOUT_MS);
+
     // Every handler checks that it still belongs to the current socket, so a
     // late event from a socket we already replaced can never clobber state.
     socket.onopen = () => {
+      clearTimeout(openTimer);
       if (this.ws !== socket) return;
       this.connected = true;
       this.connecting = false;
@@ -461,6 +479,7 @@ class MoonrakerClient {
     };
 
     socket.onclose = () => {
+      clearTimeout(openTimer);
       if (this.ws !== socket) return;
       this.ws = null;
       this.handleSocketLost();

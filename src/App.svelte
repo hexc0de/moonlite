@@ -15,6 +15,7 @@
   import BedMeshTab from './lib/components/BedMeshTab.svelte';
   import ConfigTab from './lib/components/ConfigTab.svelte';
   import { moonraker } from './lib/moonraker.svelte';
+  import { printers, LOCAL_ID } from './lib/printers.svelte';
   import Dialogs from './lib/components/Dialogs.svelte';
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
@@ -75,6 +76,11 @@
     await tick();
     document.getElementById('system-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+
+  // Browser tabs on different printers are told apart by the printer name.
+  $effect(() => {
+    document.title = printers.multiple ? `${printers.current.name} · Moonlite` : 'Moonlite';
+  });
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
     if (ui.configDirty) e.preventDefault();
@@ -144,7 +150,7 @@
     <div class="sidebar-footer">
       <div class="printer-tag">
         <span class="dot-status" class:online={moonraker.connected}></span>
-        <span class="printer-name">{moonraker.printerName}</span>
+        <span class="printer-name">{printers.current.name}</span>
       </div>
       <div class="app-version">v{__APP_VERSION__}</div>
     </div>
@@ -157,6 +163,9 @@
     {#if moonraker.error && !moonraker.connected}
       <div class="banner-error">
         <Icon name="alert" /> {moonraker.error}. {moonraker.address}
+        {#if printers.currentId !== LOCAL_ID}
+          <div class="banner-hint">{i18n.t('printer_cors_hint', { address: moonraker.address, origin: window.location.origin })}</div>
+        {/if}
       </div>
     {:else if moonraker.connected && moonraker.state.klippy !== 'ready'}
       <div class="banner-warning">
@@ -165,6 +174,8 @@
     {/if}
 
     <main class="page-content" bind:clientWidth={mainWidth}>
+      <!-- Recreated on a printer switch: no file list, editor or mesh of one printer survives into another. -->
+      {#key printers.currentId}
       {#if currentTab === 'dashboard'}
         <div class="dashboard-grid cols-{columnCount}">
           {#each LAYOUTS[columnCount] as column, i (`${columnCount}-${i}`)}
@@ -192,6 +203,7 @@
           <ConfigTab />
         </div>
       {/if}
+      {/key}
     </main>
   </div>
 </div>
@@ -346,6 +358,12 @@
     flex-direction: column;
     width: 100%;
     padding: 0;
+  }
+
+  .banner-hint {
+    margin-top: 4px;
+    font-weight: 400;
+    color: #fca5a5;
   }
 
   .banner-error {

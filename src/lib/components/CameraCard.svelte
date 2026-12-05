@@ -3,12 +3,15 @@
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { storageGet, storageSet } from '../storage';
+  import { printers } from '../printers.svelte';
 
   let isCameraActive = $state(false);
   let isEditingUrl = $state(false);
   let mode = $state<'stream' | 'snapshot'>('snapshot'); // Default to snapshot for maximum lightness!
 
-  let cameraPath = $state(storageGet('klipper_camera_path') || '/webcam/?action=stream');
+  // Every printer keeps its own camera address (the card is recreated when the printer changes).
+  const cameraKey = printers.cameraKey();
+  let cameraPath = $state(storageGet(cameraKey) || '/webcam/?action=stream');
   // The snapshot endpoint follows the configured stream (mjpg-streamer / crowsnest / ustreamer).
   let snapshotPath = $derived(cameraPath.replace('action=stream', 'action=snapshot'));
 
@@ -30,7 +33,7 @@
   });
 
   function saveCameraPath() {
-    storageSet('klipper_camera_path', cameraPath);
+    storageSet(cameraKey, cameraPath);
     imageError = false;
     isEditingUrl = false;
   }

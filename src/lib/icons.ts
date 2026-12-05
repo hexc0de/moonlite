@@ -34,6 +34,7 @@ export const icons = {
   'chevron-down': { svg: '<path d="m6 9 6 6 6-6"/>' },
   'chevron-left': { svg: '<path d="m15 18-6-6 6-6"/>' },
   'chevron-right': { svg: '<path d="m9 18 6-6-6-6"/>' },
+  'plus': { svg: '<path d="M5 12h14"/><path d="M12 5v14"/>' },
   'check': { svg: '<path d="M20 6 9 17l-5-5"/>' },
   'list': { svg: '<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>' },
   'search': { svg: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>' },

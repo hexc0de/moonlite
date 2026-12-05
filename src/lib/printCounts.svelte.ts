@@ -35,6 +35,13 @@ class PrintCounts {
     return this.counts[filename] ?? { completed: 0, failed: 0 };
   }
 
+  /** Forget the counters (another printer was selected); an unfinished load is ignored. */
+  reset() {
+    this.generation++;
+    this.counts = {};
+    this.loaded = false;
+  }
+
   /** Recount from the full history (on connect / reconnect). */
   async load() {
     const gen = ++this.generation;

@@ -10,7 +10,7 @@ The dashboard layout conforms to Mainsail's 3-column architecture, constrained w
 
 ```
 +-----------------------------------------------------------------------------------------+
-| [Header]: Status | Host/Port Editor | Language Menu | Print Lock | Emergency STOP        |
+| [Header]: Status | Printer Switcher | Language Menu | Print Lock | Emergency STOP        |
 +-----------------------------------------------------------------------------------------+
 | [Sidebar] | Col 1 (Status & Toolhead) | Col 2 (Temps, Fans, Spool) | Col 3 (Extruder, Cam, Log) |
 |           |                           |                            |                            |
@@ -131,7 +131,15 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 
 ---
 
-## 4. Multilingual System (i18n)
+## 4. Several Printers (`src/lib/printers.svelte.ts`, `src/lib/components/PrinterSwitcher.svelte`)
+
+* The header shows the current printer's name and address; its menu lists the printer behind the page plus any added ones, each with a state dot and text (printing %, paused, idle, Klipper not ready, offline). Other printers are polled every 10 s, and only while more than one printer is saved.
+* **Add / edit**: IP or host name, optional port (80 = the printer's nginx) and name (defaults to the printer's host name). The address is checked first (`/server/info`); when it fails the form explains the `cors_domains` entry the other printer needs, and a second click saves it anyway.
+* Switching drops everything learned from the previous printer (status, temperature graph, console, system info, spool) and recreates the page content, so no data of one printer is ever shown for another. Unsaved config edits ask for confirmation first.
+* The list is stored in the Moonraker database (`moonlite` namespace) of the printer that serves the page, with a copy in `localStorage`. The selected printer goes into the URL (`?printer=<id>`) and the tab title; with several printers the Emergency STOP button also names the printer it acts on.
+* The camera address is remembered per printer. An address saved by the old header editor becomes a list entry on first start.
+
+## 5. Multilingual System (i18n)
 
 Moonlite features a zero-dependency reactive i18n engine ([i18n.svelte.ts](../src/lib/i18n.svelte.ts)) supporting 4 languages with instant switching via an SVG globe dropdown in the header:
 

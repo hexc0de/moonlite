@@ -33,6 +33,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Bed Mesh Heatmap**: 2D bed mesh heatmap with profile switching and 1-click calibration.
 * **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with Save and Save & `FIRMWARE_RESTART`.
 * **Multilingual (i18n)**: English (EN), Русский (RU), Polski (PL), and strict classical Biełaruskaja Łacinka (BE) with an SVG globe selector.
+* **Several Printers**: A printer switcher in the header with the live state of every printer (printing %, idle, offline). The list is stored in the Moonraker database of the printer that serves the page, so an address is entered once and shows up in every browser; `?printer=<id>` in the URL pins a tab or a bookmark to one printer.
 * **Safety Lock & Emergency Stop**: Emergency stop (`M112`) in the header acts on the first click, without a confirmation dialog.
 
 ---
@@ -50,7 +51,7 @@ cd moonlite
 npm install
 npm run dev
 ```
-Open `http://localhost:5173/` in your browser. In development the UI connects directly to Moonraker on port 7125 of the host given by `VITE_PRINTER_HOST` (copy `.env.example` to `.env.local`), or of the page's own host. You can also click the address in the header and type an IP/port; it is remembered in the browser (leave the IP empty to return to automatic detection).
+Open `http://localhost:5173/` in your browser. In development the UI connects directly to Moonraker on port 7125 of the host given by `VITE_PRINTER_HOST` (copy `.env.example` to `.env.local`), or of the page's own host. Other printers are added from the printer switcher in the header.
 
 > Talking to Moonraker directly from `localhost:5173` is a cross-origin request: add the dev origin to `cors_domains` in `moonraker.conf` if the connection is refused.
 
@@ -89,6 +90,19 @@ Access your printer:
 * **Mainsail** (untouched): `http://<printer-ip>/`
 
 To use Moonlite in **OrcaSlicer**, simply set your printer's UI URL to `http://<printer-ip>:81/` in the device connection settings.
+
+---
+
+## 🖨️ Several Printers
+Click the printer name in the header, then **Add printer**, and enter the IP or host name of another Moonraker (port 80 by default, so its own nginx serves the API and the webcam). The browser only lets Moonlite talk to another printer if that printer's Moonraker allows the page's origin. Add it to the other printer's `moonraker.conf` and restart Moonraker:
+
+```ini
+[authorization]
+cors_domains:
+    http://<printer-that-serves-moonlite>:81
+```
+
+Opening Moonlite through a `.local` host name works without this step when the other printer already lists `*.local` (the Moonraker default for Mainsail/Fluidd installs).
 
 ---
 

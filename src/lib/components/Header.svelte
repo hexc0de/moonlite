@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import PrinterSwitcher from './PrinterSwitcher.svelte';
   import { moonraker } from '../moonraker.svelte';
+  import { printers } from '../printers.svelte';
   import { i18n, LOCALE_NAMES, type Locale } from '../i18n.svelte';
 
   let { onShowSystem }: { onShowSystem?: () => void } = $props();
@@ -8,22 +10,7 @@
   let warnings = $derived(moonraker.connected ? moonraker.systemWarnings : []);
   let warningText = $derived(warnings.map((w) => i18n.t(`sysw_${w.id}`, { value: w.value })));
 
-  let isEditingHost = $state(false);
-  let inputHost = $state(moonraker.host);
-  let inputPort = $state(moonraker.port);
   let isLangOpen = $state(false);
-
-  function saveHost() {
-    // An empty host returns to automatic detection (same origin in production).
-    moonraker.setHost(inputHost.trim(), inputPort.trim());
-    isEditingHost = false;
-  }
-
-  function startEditingHost() {
-    inputHost = moonraker.autoHost ? '' : moonraker.host;
-    inputPort = moonraker.autoHost ? '7125' : moonraker.port;
-    isEditingHost = true;
-  }
 
   // No confirmation: an emergency stop must act on the first click.
   function handleEmergencyStop() {
@@ -67,18 +54,7 @@
         </button>
       {/if}
 
-      {#if !isEditingHost}
-        <button class="btn-text" onclick={startEditingHost} title={i18n.t('host_edit_hint')}>
-          {moonraker.address}{moonraker.autoHost ? ' (auto)' : ''} <Icon name="edit" />
-        </button>
-      {:else}
-        <div class="host-editor">
-          <input type="text" bind:value={inputHost} placeholder={i18n.t('host_auto_placeholder')} class="input-mini" onkeydown={(e) => e.key === 'Enter' && saveHost()} />
-          <input type="text" bind:value={inputPort} placeholder={i18n.t('port_placeholder')} class="input-mini port" onkeydown={(e) => e.key === 'Enter' && saveHost()} />
-          <button class="btn btn-primary btn-xs" onclick={saveHost}>OK</button>
-          <button class="btn btn-secondary btn-xs" onclick={() => isEditingHost = false}><Icon name="close" /></button>
-        </div>
-      {/if}
+      <PrinterSwitcher />
     </div>
   </div>
 
@@ -126,8 +102,13 @@
       </span>
     </label>
 
-    <button class="btn btn-danger" onclick={handleEmergencyStop} title={i18n.t('hint_estop')}>
+    <button
+      class="btn btn-danger"
+      onclick={handleEmergencyStop}
+      title={printers.multiple ? `${i18n.t('hint_estop')} — ${printers.current.name}` : i18n.t('hint_estop')}
+    >
       <Icon name="emergency" /> {i18n.t('emergency_stop')}
+      {#if printers.multiple}<span class="estop-target">{printers.current.name}</span>{/if}
     </button>
   </div>
 </header>
@@ -196,38 +177,8 @@
   }
   .badge-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
-  .btn-text {
-    background: none;
-    border: none;
-    color: #9ca3af;
-    cursor: pointer;
-    font-size: 0.85rem;
-    padding: 2px 6px;
-    border-radius: 4px;
-  }
-  .btn-text:hover {
-    color: #f3f4f6;
-    background: #23252b;
-  }
 
-  .host-editor {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
 
-  .input-mini {
-    background: #23252b;
-    border: 1px solid #374151;
-    color: #f3f4f6;
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    width: 120px;
-  }
-  .input-mini.port {
-    width: 60px;
-  }
 
   .right-actions {
     display: flex;
@@ -348,14 +299,17 @@
     gap: 6px;
     transition: all 0.15s ease;
   }
-  .btn-xs {
-    padding: 3px 8px;
-    font-size: 0.75rem;
-  }
-  .btn-primary { background: #0284c7; color: white; }
-  .btn-primary:hover { background: #0369a1; }
-  .btn-secondary { background: #374151; color: white; }
-  .btn-secondary:hover { background: #4b5563; }
   .btn-danger { background: #dc2626; color: white; }
   .btn-danger:hover { background: #b91c1c; }
+  .estop-target {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.25);
+  }
 </style>

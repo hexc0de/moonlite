@@ -8,6 +8,11 @@ This document provides a technical reference for the Moonraker JSON-RPC and REST
 
 Moonlite communicates primarily over **WebSocket** using JSON-RPC 2.0. In production it uses the page's own origin (`ws://<host>:81/websocket`, proxied by nginx to Moonraker); the dev server connects to `ws://<host>:7125/websocket`. While the WebSocket is down (e.g. during a reconnect), read requests fall back to the equivalent Moonraker HTTP endpoints. JSON-RPC errors are never retried over HTTP.
 
+### Printer list and other printers
+* The saved printers are read with `GET /server/database/item?namespace=moonlite&key=printers` and written with `POST /server/database/item` on the Moonraker behind the page (value: `[{id, name, host, port}]`).
+* A new address is checked with `GET /server/info` and named from `GET /printer/info` (`hostname`).
+* Printers other than the current one are polled every 10 s with `GET /printer/objects/query?webhooks=state&print_stats=state&display_status=progress`.
+
 ### JSON-RPC 2.0 Payload Structure:
 ```json
 {

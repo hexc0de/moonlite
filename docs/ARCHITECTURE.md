@@ -69,7 +69,7 @@ flowchart TD
 ### 4.1. Moonraker Reactive Client (`src/lib/moonraker.svelte.ts`)
 * Singleton `MoonrakerClient` using Svelte 5 `$state` runes.
 * Automatic WebSocket reconnect with exponential backoff (1 s → 30 s). Each socket's handlers ignore events once it has been replaced, so changing the host never leaves a second live socket behind.
-* Address: production builds use the page's own origin (nginx proxies Moonraker); the dev server connects to `VITE_PRINTER_HOST:7125`. An address typed in the header is persisted in `localStorage`.
+* Address: the printer behind the page uses the page's own origin (nginx proxies Moonraker; the dev server proxies to `VITE_PRINTER_HOST`). Other printers from the printer list (`printers.svelte.ts`) are reached directly, which needs a `cors_domains` entry on their side. `setTarget()` resets all printer data before connecting; a socket that does not open within 8 s is closed and retried.
 * Waits for Klippy to be `ready` (and re-initializes on `notify_klippy_ready`, e.g. after `FIRMWARE_RESTART`).
 * Discovers objects via `printer.objects.list` and subscribes to the ones present:
   `print_stats`, `display_status`, `virtual_sdcard`, `extruder`, `heater_bed`, `toolhead`, `fan`, `gcode_move`, all `temperature_sensor`/`temperature_host` objects, and optional peripherals (a light `output_pin`, the first `heater_fan`, `controller_fan` and filament sensor).
