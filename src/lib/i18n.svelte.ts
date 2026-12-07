@@ -1143,7 +1143,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     temp_name: 'Nazva',
     temp_state: 'Stan',
     temp_current: 'Biahučaja',
-    temp_target: 'Mata',
+    temp_target: 'Meta',
     temp_apply: 'Ustalavać',
     temp_clear: 'Ačyścić',
     temp_history: 'Historyja tempieratur',
