@@ -128,7 +128,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ControlsCard
     extruder_controls: 'Extruder & Print Controls',
-    extrusion_flow: 'Extrusion Factor (Flow)',
+    extrusion_flow: 'Flow rate (M221)',
+    flow_rate_hint: 'Extrusion multiplier (M221). Applies at once, also during a print.',
+    pa_hint: 'SET_PRESSURE_ADVANCE for the active extruder. Lasts until a restart; to keep it, put it in printer.cfg.',
+    pa_advance: 'Advance',
+    pa_smooth: 'Smooth time, s',
+    pa_smooth_hint: 'pressure_advance_smooth_time, 0–0.2 s',
+    pa_not_applied: 'not applied',
+    pa_discard: 'Discard changes',
     length: 'Length',
     feedrate: 'Feedrate',
     retract: 'RETRACT',
@@ -483,7 +490,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ControlsCard
     extruder_controls: 'Экструдер и управление',
-    extrusion_flow: 'Множитель экструзии (Поток)',
+    extrusion_flow: 'Поток (Flow, M221)',
+    flow_rate_hint: 'Множитель экструзии (M221). Применяется сразу, в том числе во время печати.',
+    pa_hint: 'SET_PRESSURE_ADVANCE для активного экструдера. Действует до перезапуска; чтобы сохранить, впишите в printer.cfg.',
+    pa_advance: 'Коэффициент',
+    pa_smooth: 'Сглаживание, с',
+    pa_smooth_hint: 'pressure_advance_smooth_time, 0–0,2 с',
+    pa_not_applied: 'не применено',
+    pa_discard: 'Отменить изменения',
     length: 'Длина',
     feedrate: 'Скорость подачи',
     retract: 'ОТКАТ',
@@ -838,7 +852,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ControlsCard
     extruder_controls: 'Ekstruder i sterowanie',
-    extrusion_flow: 'Współczynnik ekstruzji (Przepływ)',
+    extrusion_flow: 'Przepływ (Flow, M221)',
+    flow_rate_hint: 'Mnożnik ekstruzji (M221). Działa od razu, także w trakcie wydruku.',
+    pa_hint: 'SET_PRESSURE_ADVANCE dla aktywnego ekstrudera. Działa do restartu; aby zachować, wpisz do printer.cfg.',
+    pa_advance: 'Współczynnik',
+    pa_smooth: 'Wygładzanie, s',
+    pa_smooth_hint: 'pressure_advance_smooth_time, 0–0,2 s',
+    pa_not_applied: 'nie zastosowano',
+    pa_discard: 'Odrzuć zmiany',
     length: 'Długość',
     feedrate: 'Prędkość',
     retract: 'COFNIJ',
@@ -1193,7 +1214,14 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ControlsCard
     extruder_controls: 'Ekstrudar i kiravańnie',
-    extrusion_flow: 'Množnik ekstruzii (Patok)',
+    extrusion_flow: 'Patok (Flow, M221)',
+    flow_rate_hint: 'Množnik ekstruzii (M221). Dziejničaje adrazu, u tym liku padčas druku.',
+    pa_hint: 'SET_PRESSURE_ADVANCE dla aktyŭnaha ekstrudara. Dziejničaje da pierazapusku; kab zachavać, upišycie ŭ printer.cfg.',
+    pa_advance: 'Kaeficyjent',
+    pa_smooth: 'Zhładžvańnie, s',
+    pa_smooth_hint: 'pressure_advance_smooth_time, 0–0,2 s',
+    pa_not_applied: 'nie ŭžyta',
+    pa_discard: 'Skasavać źmieny',
     length: 'Daŭžynia',
     feedrate: 'Chutkaść',
     retract: 'UCIAHNUĆ',

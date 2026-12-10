@@ -38,6 +38,9 @@ export interface PrinterState {
     temperature: number;
     target: number;
     power: number;
+    /** Undefined until Klipper reports it. */
+    pressure_advance?: number;
+    smooth_time?: number;
   };
   heater_bed: {
     temperature: number;
@@ -1109,6 +1112,11 @@ class MoonrakerClient {
 
   setFlowFactor(pct: number) {
     return this.sendGcode(`M221 S${Math.round(pct)}`);
+  }
+
+  /** Applies to the active extruder until a restart or the next SET_PRESSURE_ADVANCE. */
+  setPressureAdvance(advance: number, smoothTime: number) {
+    return this.sendGcode(`SET_PRESSURE_ADVANCE ADVANCE=${+advance.toFixed(4)} SMOOTH_TIME=${+smoothTime.toFixed(4)}`);
   }
 
   setPartFan(pct: number) {

@@ -90,8 +90,9 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Interlocked with the **Print Lock**: moves and homing are disabled while printing (allowed while paused); `Z-TILT` and `M84` are disabled while printing or paused.
 
 ### 2.5. ControlsCard (`src/lib/components/ControlsCard.svelte`)
-* Clean extruder controls card dedicated to extrusion flow and manual feed:
-  - Extrusion factor (Flow %) slider: 50% – 150%, applied on release, plus ±5% buttons.
+* Clean extruder controls card dedicated to extrusion flow, pressure advance and manual feed:
+  - Flow rate (`M221`) slider: 50% – 150%, applied on release, plus ±1% buttons; works during a print.
+  - Pressure advance: the advance and smooth time of the active extruder, live from Klipper. Edits stay a draft (marked "not applied") until ✓ or Enter sends `SET_PRESSURE_ADVANCE ADVANCE=… SMOOTH_TIME=…`; ✕ or Esc discards them. Values outside Klipper's limits (smooth time 0–0.2 s) cannot be applied. The change lasts until a Klipper restart.
   - Filament length presets: 1, 5, 10, 25, 50 mm.
   - Feedrate presets: 1, 2, 5, 10 mm/s.
   - Manual `Retract` and `Extrude` buttons (locked during active printing).
