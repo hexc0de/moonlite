@@ -68,7 +68,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Visual presentation modeled after Mainsail:
   - Top tag: `#{spool_id} | {VENDOR_NAME}`
   - Filament title: Bold filament name (e.g. `PETG White`)
-  - Subtitle: Material, remaining weight, full spool weight (`initial_weight` or `filament.weight`), and remaining length (e.g. `PETG | 565g / 1kg | 191m`). Fields Spoolman does not report are hidden.
+  - Subtitle: Material, remaining weight, full spool weight (`net_weight`, else `filament.weight`, else `initial_weight`; in Spoolman 1.x `initial_weight` includes the empty spool), and remaining length (e.g. `PETG | 565g / 1kg | 191m`). Fields Spoolman does not report are hidden.
   - **Authentic 3-Spoke Spool Graphic**: An SVG spool with 3 curved windows cut into the flange displaying the exact filament hex color (`#F5F5F5`).
   - Remaining filament progress bar.
   - Recommended Nozzle and Bed temperatures (e.g. `255°C / 80°C`).

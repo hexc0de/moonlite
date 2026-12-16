@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { spoolFullWeight, spoolPercent, spoolRemainingWeight, spoolWeightLabel } from '../spoolWeight';
 
   let spool = $derived(moonraker.spoolman.spool);
   let spoolId = $derived(moonraker.spoolman.spool_id);
@@ -23,18 +24,10 @@
     return '#f5f5f5';
   });
 
-  let remainingWeight = $derived(
-    typeof spool?.remaining_weight === 'number'
-      ? Math.round(spool.remaining_weight)
-      : (typeof spool?.remaining_filament === 'number' ? Math.round(spool.remaining_filament) : 0)
-  );
+  let remainingWeight = $derived(spoolRemainingWeight(spool));
 
-  // Spoolman: spool.initial_weight (net filament weight of this spool) or filament.weight
-  // (net weight of a full spool of this filament). 0 = unknown.
-  let totalWeight = $derived.by(() => {
-    const w = spool?.initial_weight ?? spool?.filament?.weight ?? spool?.net_weight;
-    return typeof w === 'number' && w > 0 ? Math.round(w) : 0;
-  });
+  // Net weight of a full spool (100 %); 0 = unknown. See spoolFullWeight for the field order.
+  let totalWeight = $derived(spoolFullWeight(spool));
 
   let remainingLengthM = $derived(
     typeof spool?.remaining_length === 'number'
@@ -42,9 +35,7 @@
       : 0
   );
 
-  let pctRemaining = $derived(
-    totalWeight > 0 ? Math.min(100, Math.max(0, Math.round((remainingWeight / totalWeight) * 100))) : 0
-  );
+  let pctRemaining = $derived(spoolPercent(remainingWeight, totalWeight));
 
   let vendorName = $derived(spool?.filament?.vendor?.name || spool?.filament?.manufacturer || '');
 
@@ -52,11 +43,7 @@
 
   let material = $derived(spool?.filament?.material || '');
 
-  let totalWeightLabel = $derived(
-    totalWeight >= 1000
-      ? `${parseFloat((totalWeight / 1000).toFixed(2))}kg`
-      : `${totalWeight}g`
-  );
+  let weightLabel = $derived(spoolWeightLabel(spool));
 </script>
 
 <div class="card">
@@ -94,7 +81,7 @@
               <span class="mat-badge">{material}</span>
             {/if}
             <span class="stats-text">
-              {remainingWeight}g{#if totalWeight} / {totalWeightLabel}{/if}{#if remainingLengthM} &nbsp;|&nbsp; {remainingLengthM}m{/if}
+              {weightLabel}{#if remainingLengthM} &nbsp;|&nbsp; {remainingLengthM}m{/if}
             </span>
           </div>
         </div>

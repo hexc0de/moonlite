@@ -166,8 +166,9 @@ export interface SpoolData {
     settings_bed_temp?: number;
   };
   remaining_weight?: number;
+  /** Gross weight: filament plus the empty spool (Spoolman 1.x). Spoolman 0.x has no net_weight and reports the net weight here. */
   initial_weight?: number;
-  /** Not part of the Spoolman API; kept for proxies/forks that report it. */
+  /** Net filament weight of a new spool (Spoolman 1.x). */
   net_weight?: number;
   remaining_length?: number;
   used_length?: number;

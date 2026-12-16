@@ -108,7 +108,7 @@ To avoid CORS restrictions and separate port routing, queries are proxied throug
 * `filament.vendor.name`: e.g. `"Sunlu"`
 * `filament.material`: e.g. `"PETG"`
 * `filament.color_hex`: e.g. `"F5F5F5"` (or parsed from `colors[0]`)
-* `remaining_weight` and `initial_weight` (or `filament.weight`): used for the progress bar and percentage
+* `remaining_weight` and the full spool weight, `net_weight`, then `filament.weight`, then `initial_weight` (gross in Spoolman 1.x, net in 0.x): used for the progress bar and percentage
 * `remaining_length`: stored in mm, divided by 1000 for display in meters
 * `filament.settings_extruder_temp` & `settings_bed_temp`: recommended slicer temperatures
 
