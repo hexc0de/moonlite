@@ -370,6 +370,7 @@ class MoonrakerClient {
     loading: false,
   });
 
+  private gcodeListeners = new Set<(text: string) => void>();
   private historyListeners = new Set<(event: { action: string; job?: any }) => void>();
   private objects: PeripheralObjects = { light: null, heaterFan: null, controllerFan: null, filamentSensor: null };
   private reqId = 1;
@@ -392,6 +393,12 @@ class MoonrakerClient {
   onHistoryChanged(fn: (event: { action: string; job?: any }) => void): () => void {
     this.historyListeners.add(fn);
     return () => this.historyListeners.delete(fn);
+  }
+
+  /** Every console answer of Klipper (may hold several lines); returns an unsubscribe function. */
+  onGcodeResponse(fn: (text: string) => void): () => void {
+    this.gcodeListeners.add(fn);
+    return () => this.gcodeListeners.delete(fn);
   }
 
   // --- Addressing -----------------------------------------------------------
@@ -719,7 +726,10 @@ class MoonrakerClient {
       }
       case 'notify_gcode_response': {
         const [response] = msg.params ?? [];
-        if (response) this.addLog(response, response.startsWith('!!') ? 'err' : 'in');
+        if (response) {
+          this.addLog(response, response.startsWith('!!') ? 'err' : 'in');
+          this.gcodeListeners.forEach((fn) => fn(response));
+        }
         break;
       }
       case 'notify_klippy_ready':

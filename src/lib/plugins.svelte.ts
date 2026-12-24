@@ -36,7 +36,7 @@ export interface WidgetDef {
   load?: Loader;
 }
 
-export type PluginTabId = 'history' | 'bedmesh';
+export type PluginTabId = 'history' | 'bedmesh' | 'calibration';
 
 export const PLUGINS: PluginDef[] = [
   { id: 'camera', title: 'plugin_camera', description: 'plugin_camera_desc', icon: 'camera' },
@@ -44,6 +44,7 @@ export const PLUGINS: PluginDef[] = [
   { id: 'system', title: 'system_title', description: 'plugin_system_desc', icon: 'cpu' },
   { id: 'history', title: 'nav_history', description: 'plugin_history_desc', icon: 'history' },
   { id: 'bedmesh', title: 'nav_bedmesh', description: 'plugin_bedmesh_desc', icon: 'bed-mesh' },
+  { id: 'calibration', title: 'nav_calibration', description: 'plugin_calibration_desc', icon: 'wrench' },
 ];
 
 export const WIDGETS: WidgetDef[] = [
@@ -62,7 +63,15 @@ export const WIDGETS: WidgetDef[] = [
 const TAB_LOADERS: Record<PluginTabId, Loader> = {
   history: () => import('./components/HistoryTab.svelte'),
   bedmesh: () => import('./components/BedMeshTab.svelte'),
+  calibration: () => import('./components/CalibrationTab.svelte'),
 };
+
+export function isPluginTab(id: string): id is PluginTabId {
+  return id in TAB_LOADERS;
+}
+
+/** Plugins that bring a tab, in menu order. */
+export const PLUGIN_TABS = PLUGINS.filter((p): p is PluginDef & { id: PluginTabId } => isPluginTab(p.id));
 
 /** Built-in layouts per column count, balanced so the columns end at about the same height. */
 export const DEFAULT_LAYOUTS: Record<ColumnCount, string[][]> = {

@@ -7,7 +7,7 @@
   import ConfigTab from './lib/components/ConfigTab.svelte';
   import { moonraker } from './lib/moonraker.svelte';
   import { printers, LOCAL_ID } from './lib/printers.svelte';
-  import { plugins, loadTab } from './lib/plugins.svelte';
+  import { plugins, loadTab, isPluginTab, PLUGIN_TABS, type PluginTabId } from './lib/plugins.svelte';
   import PendingConfigBanner from './lib/components/PendingConfigBanner.svelte';
   import Dialogs from './lib/components/Dialogs.svelte';
   import { i18n } from './lib/i18n.svelte';
@@ -15,13 +15,13 @@
   import { printCounts } from './lib/printCounts.svelte';
   import { tick, untrack } from 'svelte';
 
-  type Tab = 'dashboard' | 'files' | 'history' | 'bedmesh' | 'config';
+  type Tab = 'dashboard' | 'files' | 'config' | PluginTabId;
 
   let currentTab = $state<Tab>('dashboard');
 
   // A tab whose plugin was switched off falls back to the dashboard.
   $effect(() => {
-    if ((currentTab === 'history' || currentTab === 'bedmesh') && !plugins.enabled(currentTab)) currentTab = 'dashboard';
+    if (isPluginTab(currentTab) && !plugins.enabled(currentTab)) currentTab = 'dashboard';
   });
 
   async function customizeDashboard() {
@@ -97,27 +97,14 @@
         <span class="nav-text">{i18n.t('nav_files')}</span>
       </button>
 
-      {#if plugins.enabled('history')}
-        <button 
-          class="nav-link" 
-          class:active={currentTab === 'history'} 
-          onclick={() => switchTab('history')}
-        >
-          <span class="nav-icon"><Icon name="history" /></span>
-          <span class="nav-text">{i18n.t('nav_history')}</span>
-        </button>
-      {/if}
-
-      {#if plugins.enabled('bedmesh')}
-        <button 
-          class="nav-link" 
-          class:active={currentTab === 'bedmesh'} 
-          onclick={() => switchTab('bedmesh')}
-        >
-          <span class="nav-icon"><Icon name="bed-mesh" /></span>
-          <span class="nav-text">{i18n.t('nav_bedmesh')}</span>
-        </button>
-      {/if}
+      {#each PLUGIN_TABS as tab (tab.id)}
+        {#if plugins.enabled(tab.id)}
+          <button class="nav-link" class:active={currentTab === tab.id} onclick={() => switchTab(tab.id)}>
+            <span class="nav-icon"><Icon name={tab.icon} /></span>
+            <span class="nav-text">{i18n.t(tab.title)}</span>
+          </button>
+        {/if}
+      {/each}
 
       <button 
         class="nav-link" 
@@ -170,18 +157,14 @@
         <div class="tab-wrapper">
           <FilesTab onPrintStarted={() => switchTab('dashboard')} />
         </div>
-      {:else if currentTab === 'history'}
-        <div class="tab-wrapper">
-          {#await loadTab('history') then HistoryTab}
-            <HistoryTab onPrintStarted={() => switchTab('dashboard')} />
-          {/await}
-        </div>
-      {:else if currentTab === 'bedmesh'}
-        <div class="tab-wrapper">
-          {#await loadTab('bedmesh') then BedMeshTab}
-            <BedMeshTab />
-          {/await}
-        </div>
+      {:else if isPluginTab(currentTab)}
+        {#key currentTab}
+          <div class="tab-wrapper">
+            {#await loadTab(currentTab) then Tab}
+              <Tab onPrintStarted={() => switchTab('dashboard')} />
+            {/await}
+          </div>
+        {/key}
       {:else if currentTab === 'config'}
         <div class="tab-wrapper">
           <ConfigTab />

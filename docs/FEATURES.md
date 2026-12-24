@@ -22,6 +22,7 @@ The dashboard uses 4, 3, 2 or 1 columns depending on the width of the content ar
 | System | System card, header warnings, versions pane in Configuration | — |
 | History | History tab | — |
 | Bed Mesh | Bed Mesh tab | — |
+| Calibration | Calibration tab | — |
 
 Plugins are switched on and off in Settings → Plugins. Their components are separate chunks: a disabled plugin, or a card hidden in the current layout, is never downloaded.
 
@@ -159,7 +160,14 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Saved profile switching (`BED_MESH_PROFILE LOAD`).
 * One-click calibration (`BED_MESH_CALIBRATE`); the heatmap reloads when it finishes.
 
-### 3.4. Configuration Tab (`src/lib/components/ConfigTab.svelte`)
+### 3.4. Calibration Tab (`src/lib/components/CalibrationTab.svelte`, `src/lib/calibration.svelte.ts`)
+* **Bed screws** (`[screws_tilt_adjust]`): runs `SCREWS_TILT_CALCULATE` and shows the turns for every screw at its place on the bed; screws within 0.05 mm of the base screw are green.
+* **Heater PID**: `PID_CALIBRATE` for every heater of the config, with the current and the newly found coefficients. The target is limited to 10 °C below the heater's `max_temp`.
+* **Input shaper** (`[resonance_tester]`): `SHAPER_CALIBRATE` for X, Y or both. The comparison of the shapers is collected from Klipper's console output and is lost on a page reload; the raw data stays in `/tmp` on the printer, out of Moonraker's reach, so there is no chart.
+* Unhomed axes are homed first. Every run asks before it starts, only one runs at a time, and all are disabled while a job is printing or paused, whatever the Print Lock says.
+* PID and shaper results wait for `SAVE_CONFIG` in the banner described in 2.9.
+
+### 3.5. Configuration Tab (`src/lib/components/ConfigTab.svelte`)
 * Editor for printer configuration files (`printer.cfg`, macros, etc.).
 * **Save**, and **Save & Restart** (`FIRMWARE_RESTART`, refused while printing or paused).
 * Warns before discarding unsaved changes (switching files, switching tabs, closing the page).
