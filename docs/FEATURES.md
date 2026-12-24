@@ -55,6 +55,7 @@ Adapts dynamically based on Klipper's print state:
   - Displays the enlarged 3D render thumbnail (190px centered preview with drop shadow).
   - Displays circular progress percentage and estimated time of arrival (ETA).
   - Displays layer progress (e.g. `Layer 72 of 201`; from `SET_PRINT_STATS_INFO` when the slicer emits it, otherwise estimated from Z), print speed %, and extrusion flow %.
+  - **Parts on the bed** (`PartsMap.svelte`), when the file labels two or more objects (`EXCLUDE_OBJECT_DEFINE`, needs `[exclude_object]` in `printer.cfg`): a map of the bed and a list of the parts with the one being printed and the cancelled ones marked. A click on a part, after a confirmation, sends `EXCLUDE_OBJECT NAME=…` and the rest of the job goes on. For the last remaining part the whole print is cancelled instead, because Klipper would otherwise run the file to its end without printing. The section can be collapsed.
   - Header actions:
     - `⏸ Pause` when printing.
     - `▶️ Resume` and `⏹ Cancel Print` when paused.

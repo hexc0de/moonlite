@@ -33,14 +33,14 @@
     >
       <p id="dialog-message" class="message">{dialog.message}</p>
       <div class="actions">
-        <button class="btn btn-cancel" onclick={() => dialog.resolve(false)}>{i18n.t('dialog_cancel')}</button>
+        <button class="btn btn-cancel" onclick={() => dialog.resolve(false)}>{dialog.backLabel ?? i18n.t('dialog_cancel')}</button>
         <button
           class="btn btn-ok"
           class:danger={dialog.danger}
           bind:this={okButton}
           onclick={() => dialog.resolve(true)}
         >
-          {i18n.t('dialog_ok')}
+          {dialog.okLabel ?? i18n.t('dialog_ok')}
         </button>
       </div>
     </div>

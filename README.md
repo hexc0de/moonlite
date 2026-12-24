@@ -26,6 +26,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Built-in Plugins**: Camera, Spoolman, System, History and Bed Mesh can be switched off in Settings; a disabled plugin is never downloaded, and Spoolman hides itself on printers without the Moonraker `spoolman` component.
 * **Dynamic Standby Mode**: When printer is idle, automatically displays the **5 newest uploaded G-code files** with full slicer metadata, filament usage, and instant 1-click print buttons.
 * **Active Print Monitor**: Centered 3D model render thumbnail, circular progress, layer progress, ETA, speeds, and extrusion flow.
+* **Cancel a Single Part**: A map of the bed shows the labelled parts of the running print; click the one that came loose and the others keep printing (`EXCLUDE_OBJECT`).
 * **Completed Print Actions**: Mainsail-style 🧹 **Clear (Reset)** button (`SDCARD_RESET_FILE`) and 🖨️ **Reprint** button.
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures.
 * **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, searchable table, and 1-click reprint/delete.

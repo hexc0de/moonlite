@@ -6,6 +6,7 @@
   import { ui } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
   import ThumbPreview from './ThumbPreview.svelte';
+  import PartsMap from './PartsMap.svelte';
 
   interface RecentFile {
     filename: string;
@@ -359,6 +360,11 @@
     <div class="progress-bar-container">
       <div class="progress-fill" style="width: {progressPct}%"></div>
     </div>
+
+    <!-- With a single part, cancelling it is the same as cancelling the print. -->
+    {#if moonraker.isPrintActive && moonraker.excludeObject.objects.length > 1}
+      <PartsMap />
+    {/if}
 
     <!-- Telemetry Grid 1: Print Metrics -->
     <div class="telemetry-grid">

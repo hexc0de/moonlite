@@ -6,6 +6,9 @@
 export interface ConfirmRequest {
   message: string;
   danger: boolean;
+  /** Button texts; "OK" and "Cancel" when absent. */
+  okLabel?: string;
+  backLabel?: string;
   resolve: (ok: boolean) => void;
 }
 
@@ -32,13 +35,15 @@ class UiStore {
 
   private toastId = 0;
 
-  confirm(message: string, opts: { danger?: boolean } = {}): Promise<boolean> {
+  confirm(message: string, opts: { danger?: boolean; okLabel?: string; backLabel?: string } = {}): Promise<boolean> {
     // Only one dialog at a time: a newer request cancels the older one.
     this.dialog?.resolve(false);
     return new Promise((resolve) => {
       this.dialog = {
         message,
         danger: opts.danger ?? false,
+        okLabel: opts.okLabel,
+        backLabel: opts.backLabel,
         resolve: (ok) => {
           this.dialog = null;
           resolve(ok);

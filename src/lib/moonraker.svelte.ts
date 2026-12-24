@@ -50,6 +50,8 @@ export interface PrinterState {
   toolhead: {
     position: [number, number, number, number];
     homed_axes: string;
+    axis_minimum?: number[];
+    axis_maximum?: number[];
   };
   fan: {
     speed: number;
@@ -71,6 +73,20 @@ export interface PrinterState {
     board_fan_speed?: number;
     filament_detected?: boolean;
   };
+}
+
+/** A labelled part of the current file ([exclude_object], EXCLUDE_OBJECT_DEFINE lines of the slicer). */
+export interface PrintObject {
+  name: string;
+  center?: [number, number];
+  /** Outline on the bed, mm. */
+  polygon?: [number, number][];
+}
+
+export interface ExcludeObjectState {
+  objects: PrintObject[];
+  excluded_objects: string[];
+  current_object: string | null;
 }
 
 /** One Klipper micro-controller ("mcu", "mcu extra_mcu", ...). */
@@ -211,6 +227,7 @@ const CORE_OBJECTS = [
   'toolhead',
   'fan',
   'gcode_move',
+  'exclude_object',
 ];
 
 const RPC_TIMEOUT_MS = 10_000;
@@ -269,6 +286,10 @@ function emptyPrint(): PrinterState['print'] {
   };
 }
 
+function emptyExcludeObject(): ExcludeObjectState {
+  return { objects: [], excluded_objects: [], current_object: null };
+}
+
 function initialState(): PrinterState {
   return {
   klippy: 'disconnected',
@@ -312,6 +333,9 @@ class MoonrakerClient {
   safetyLock = $state(true);
 
   state = $state<PrinterState>(initialState());
+
+  /** Parts of the current file; raw because Klipper always sends whole lists. */
+  excludeObject = $state.raw<ExcludeObjectState>(emptyExcludeObject());
 
   system = $state<SystemState>({ info: {}, mcus: [] });
   /** Moonraker components (server.info), e.g. 'spoolman'; null until known. */
@@ -416,6 +440,7 @@ class MoonrakerClient {
 
   private resetPrinterData() {
     this.state = initialState();
+    this.excludeObject = emptyExcludeObject();
     this.system = { info: {}, mcus: [] };
     this.components = null;
     this.logs = [];
@@ -600,6 +625,7 @@ class MoonrakerClient {
       const sub = await this.call('printer.objects.subscribe', { objects });
       // Fresh full snapshot: drop values that may belong to a previous config/host.
       this.state.print = emptyPrint();
+      this.excludeObject = emptyExcludeObject();
       this.state.sensors = {};
       this.state.misc = {};
       this.state.motion = { live_extruder_velocity: 0 };
@@ -754,6 +780,7 @@ class MoonrakerClient {
     if (update.fan) Object.assign(this.state.fan, update.fan);
     if (update.gcode_move) Object.assign(this.state.gcode_move, update.gcode_move);
     if (update.motion_report) Object.assign(this.state.motion, update.motion_report);
+    if (update.exclude_object) this.excludeObject = { ...this.excludeObject, ...update.exclude_object };
 
     // Dynamic temperature sensors
     for (const [key, val] of Object.entries(update)) {
@@ -1054,6 +1081,11 @@ class MoonrakerClient {
 
   cancelPrint() {
     return this.action('CANCEL_PRINT requested', 'printer.print.cancel');
+  }
+
+  /** Stops printing one part; the rest of the job goes on. */
+  excludePart(name: string) {
+    return this.sendGcode(`EXCLUDE_OBJECT NAME="${name.replace(/["\\]/g, '\\$&')}"`);
   }
 
   emergencyStop() {
