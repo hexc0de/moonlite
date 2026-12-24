@@ -55,7 +55,7 @@ Adapts dynamically based on Klipper's print state:
   - Includes a 1-click **Play / Start Print** button for instant print execution.
 * **Active Print Mode (`printing`, `paused`)**:
   - Displays the enlarged 3D render thumbnail (190px centered preview with drop shadow).
-  - Displays circular progress percentage and estimated time of arrival (ETA).
+  - Displays circular progress percentage and estimated time of arrival (ETA). The time (`src/lib/printTime.ts`) is the slicer's estimate corrected by the median of the last 30 finished prints, plus the usual preparation before the first extrusion. Near the end the place in the file takes over, so the time left does not reach zero early.
   - Displays layer progress (e.g. `Layer 72 of 201`; from `SET_PRINT_STATS_INFO` when the slicer emits it, otherwise estimated from Z), print speed %, and extrusion flow %.
   - **Parts on the bed** (`PartsMap.svelte`), when the file labels two or more objects (`EXCLUDE_OBJECT_DEFINE`, needs `[exclude_object]` in `printer.cfg`): a map of the bed and a list of the parts with the one being printed and the cancelled ones marked. A click on a part, after a confirmation, sends `EXCLUDE_OBJECT NAME=…` and the rest of the job goes on. For the last remaining part the whole print is cancelled instead, because Klipper would otherwise run the file to its end without printing. The section can be collapsed.
   - Header actions:
@@ -77,7 +77,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Remaining filament progress bar.
   - Recommended Nozzle and Bed temperatures (e.g. `255°C / 80°C`).
 * **Choose spool** (pencil in the header): searchable list of all spools, last used first, empty ones at the end. A click makes a spool active in Moonraker (`server.spoolman.post_spool_id`), which then books the used filament on it; "No spool" stops the booking.
-* **Check before a print**: every print start asks first, and the question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. It also warns when the filament sensor is on and sees no filament. A Spoolman that does not answer within 3 s is ignored.
+* **Check before a print**: every print start asks first and says when the print will be done. The question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. It also warns when the filament sensor is on and sees no filament. A Spoolman that does not answer within 3 s is ignored.
 
 ### 2.3. TempCard (`src/lib/components/TempCard.svelte`)
 * Monitors Extruder, Heater Bed, and every `temperature_sensor` / `temperature_host` the printer defines.

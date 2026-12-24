@@ -1,5 +1,5 @@
-// How many times each G-code file was printed and when last, from Moonraker's job history.
-// Only per-file counters are kept; the job records are dropped after counting.
+// What Moonraker's job history says: how many times each G-code file was printed and when last, and
+// how the last prints compare with the slicer's estimate. The job records are dropped after counting.
 import { moonraker } from './moonraker.svelte';
 
 export interface PrintCount {
@@ -11,13 +11,27 @@ export interface PrintCount {
   last: number;
 }
 
+/** How long prints really take on this printer. */
+export interface PrintPace {
+  /** Print time compared with the slicer's estimate; 1 while too few prints are known. */
+  factor: number;
+  /** Seconds from the start of a job to its first extrusion. */
+  prep: number;
+}
+
 const PAGE_SIZE = 250;
+/** The pace is the median of the latest finished prints. */
+const PACE_JOBS = 30;
+const PACE_MIN_JOBS = 5;
 const NEVER: PrintCount = { completed: 0, failed: 0, last: 0 };
 
 interface CountedJob {
   filename?: string;
   status?: string;
   start_time?: number;
+  print_duration?: number;
+  total_duration?: number;
+  metadata?: { estimated_time?: number };
 }
 
 class PrintCounts {
@@ -25,11 +39,22 @@ class PrintCounts {
   counts = $state.raw<Record<string, PrintCount>>({});
   loaded = $state(false);
 
+  /** Latest finished prints, newest first. */
+  private paces = $state.raw<PrintPace[]>([]);
+
+  pace = $derived.by((): PrintPace => {
+    if (this.paces.length < PACE_MIN_JOBS) return { factor: 1, prep: 0 };
+    const factor = median(this.paces.map((p) => p.factor));
+    return { factor: Math.min(2, Math.max(0.5, factor)), prep: median(this.paces.map((p) => p.prep)) };
+  });
+
   private generation = 0;
 
   constructor() {
     moonraker.onHistoryChanged((event) => {
-      if (event.action === 'finished' && event.job) this.apply(event.job, 1);
+      if (event.action !== 'finished' || !event.job) return;
+      this.apply(event.job, 1);
+      this.paces = [...paceOf(event.job), ...this.paces].slice(0, PACE_JOBS);
     });
   }
 
@@ -43,6 +68,7 @@ class PrintCounts {
   reset() {
     this.generation++;
     this.counts = {};
+    this.paces = [];
     this.loaded = false;
   }
 
@@ -50,6 +76,7 @@ class PrintCounts {
   async load() {
     const gen = ++this.generation;
     const next: Record<string, PrintCount> = {};
+    const paces: PrintPace[] = [];
     try {
       for (let start = 0; ; start += PAGE_SIZE) {
         const res = await moonraker.request(
@@ -59,10 +86,14 @@ class PrintCounts {
         );
         if (gen !== this.generation) return;
         const jobs: CountedJob[] = res?.jobs ?? [];
-        for (const job of jobs) add(next, job, 1);
+        for (const job of jobs) {
+          add(next, job, 1);
+          if (paces.length < PACE_JOBS) paces.push(...paceOf(job));
+        }
         if (jobs.length < PAGE_SIZE || start + PAGE_SIZE >= (res?.count ?? 0)) break;
       }
       this.counts = next;
+      this.paces = paces;
       this.loaded = true;
     } catch (e) {
       console.warn('Failed to load print counts', e);
@@ -80,6 +111,19 @@ class PrintCounts {
     add(next, job, delta);
     this.counts = next;
   }
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Empty for a job that says nothing about the pace: cancelled, or without an estimate. */
+function paceOf(job: CountedJob): PrintPace[] {
+  const estimate = job.metadata?.estimated_time;
+  if (job.status !== 'completed' || !estimate || !job.print_duration) return [];
+  return [{ factor: job.print_duration / estimate, prep: Math.max(0, (job.total_duration ?? 0) - job.print_duration) }];
 }
 
 function add(map: Record<string, PrintCount>, job: CountedJob, delta: 1 | -1) {

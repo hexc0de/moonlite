@@ -79,6 +79,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     stat_remaining: 'Remaining',
     stat_total_est: 'Total Est.',
     stat_eta: 'ETA',
+    time_hint: 'Slicer: {slicer}. Corrected by the last prints: {pct}.',
 
     // JogCard
     toolhead: 'Toolhead',
@@ -148,6 +149,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     filament_empty: 'Empty',
     filament_sensor_hint: 'Pauses the print when the filament runs out. After a restart of Klipper the sensor is on again.',
     print_no_filament: 'The filament sensor sees no filament.',
+    print_finish_at: 'Done around {time} (printing {duration}).',
     macros_title: 'Macros',
     macros_edit: 'Choose macros',
     macros_search: 'Search macros...',
@@ -602,6 +604,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     stat_remaining: 'Осталось',
     stat_total_est: 'Всего (расчёт)',
     stat_eta: 'Окончание (ETA)',
+    time_hint: 'По слайсеру: {slicer}. Поправка по последним печатям: {pct}.',
 
     // JogCard
     toolhead: 'Печатающая головка',
@@ -671,6 +674,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     filament_empty: 'Закончился',
     filament_sensor_hint: 'Ставит печать на паузу, когда филамент закончился. После перезапуска Klipper датчик снова включён.',
     print_no_filament: 'Датчик не видит филамента.',
+    print_finish_at: 'Закончится около {time} (сама печать {duration}).',
     macros_title: 'Макросы',
     macros_edit: 'Выбрать макросы',
     macros_search: 'Поиск макросов...',
@@ -1125,6 +1129,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     stat_remaining: 'Pozostało',
     stat_total_est: 'Razem (szac.)',
     stat_eta: 'Koniec (ETA)',
+    time_hint: 'Według slicera: {slicer}. Poprawka z ostatnich wydruków: {pct}.',
 
     // JogCard
     toolhead: 'Głowica drukująca',
@@ -1194,6 +1199,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     filament_empty: 'Brak',
     filament_sensor_hint: 'Wstrzymuje druk, gdy skończy się filament. Po restarcie Klippera czujnik jest znowu włączony.',
     print_no_filament: 'Czujnik nie widzi filamentu.',
+    print_finish_at: 'Koniec około {time} (sam druk {duration}).',
     macros_title: 'Makra',
     macros_edit: 'Wybierz makra',
     macros_search: 'Szukaj makr...',
@@ -1648,6 +1654,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     stat_remaining: 'Zastałosia',
     stat_total_est: 'Usiaho (razam)',
     stat_eta: 'Kaniec (ETA)',
+    time_hint: 'Pavodle słajsiera: {slicer}. Papraŭka pa apošnich drukach: {pct}.',
 
     // JogCard
     toolhead: 'Drukarckaja hałoŭka',
@@ -1717,6 +1724,7 @@ const dictionaries: Record<Locale, Record<string, string>> = {
     filament_empty: 'Niama',
     filament_sensor_hint: 'Stavić druk na paŭzu, kali fiłamient skončyŭsia. Paśla pierazapusku Klipper datčyk znoŭ uklučany.',
     print_no_filament: 'Datčyk nie bačyć fiłamientu.',
+    print_finish_at: 'Skončycca kala {time} (sam druk {duration}).',
     macros_title: 'Makrasy',
     macros_edit: 'Vybrać makrasy',
     macros_search: 'Pošuk makrasaŭ...',

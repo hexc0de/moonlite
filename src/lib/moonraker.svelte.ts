@@ -15,6 +15,9 @@ export interface PrinterState {
     message: string;
     info?: { current_layer?: number | null; total_layer?: number | null };
     thumbnail?: string;
+    /** Where the G-code lines begin and end in the file. */
+    gcode_start_byte?: number;
+    gcode_end_byte?: number;
     layer_count?: number;
     layer_height?: number;
     first_layer_height?: number;
@@ -983,6 +986,8 @@ class MoonrakerClient {
     // Metadata of the previous file must not leak into the new one.
     p.thumbnail = undefined;
     p.estimated_time = 0;
+    p.gcode_start_byte = undefined;
+    p.gcode_end_byte = undefined;
     p.layer_count = undefined;
     p.layer_height = undefined;
     p.first_layer_height = undefined;
@@ -1001,6 +1006,10 @@ class MoonrakerClient {
       if (!res || this.state.print.filename !== filename) return;
       const p = this.state.print;
       if (res.estimated_time) p.estimated_time = res.estimated_time;
+      if (res.gcode_end_byte) {
+        p.gcode_start_byte = res.gcode_start_byte;
+        p.gcode_end_byte = res.gcode_end_byte;
+      }
       if (res.layer_count) p.layer_count = res.layer_count;
       if (res.layer_height) p.layer_height = res.layer_height;
       if (res.first_layer_height) p.first_layer_height = res.first_layer_height;

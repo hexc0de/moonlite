@@ -1,7 +1,7 @@
 // For a browser tab in the background: the print progress in its title, and a short sound when
 // a print ends, pauses or fails. System notifications would need HTTPS, which printers do not have.
 import { moonraker } from './moonraker.svelte';
-import { printPercent, remainingSeconds } from './printTime';
+import { printPercent, remainingSeconds, shortDuration } from './printTime';
 import { printers } from './printers.svelte';
 import { storageGet, storageSet } from './storage';
 
@@ -20,11 +20,6 @@ const SOUND_KEY = 'moonlite_sounds';
 
 /** A pause asked for in this tab is no news; the PAUSE macro may take a while to finish. */
 const OWN_PAUSE_MS = 30_000;
-
-function shortTime(seconds: number): string {
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-}
 
 class PrintAlerts {
   sounds = $state(storageGet(SOUND_KEY) !== 'off');
@@ -57,10 +52,10 @@ class PrintAlerts {
     if (!moonraker.connected) return name;
     if (['shutdown', 'error'].includes(moonraker.state.klippy)) return `⚠ ${name}`;
     const print = moonraker.state.print;
-    const left = remainingSeconds(print);
+    const left = remainingSeconds();
     switch (print.state) {
       case 'printing':
-        return [`${printPercent(print)}%`, left > 0 ? shortTime(left) : '', name].filter(Boolean).join(' · ');
+        return [`${printPercent(print)}%`, left > 0 ? shortDuration(left) : '', name].filter(Boolean).join(' · ');
       case 'paused':
         return `⏸ ${printPercent(print)}% · ${name}`;
       case 'complete':

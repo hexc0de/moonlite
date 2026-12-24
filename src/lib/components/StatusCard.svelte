@@ -6,7 +6,7 @@
   import { confirmAndPrint } from '../printStart';
   import { ui } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
-  import { printPercent, remainingSeconds } from '../printTime';
+  import { clockIn, expectedSeconds, printPercent, remainingSeconds } from '../printTime';
   import ThumbPreview from './ThumbPreview.svelte';
   import PartsMap from './PartsMap.svelte';
   import LayerPause from './LayerPause.svelte';
@@ -47,12 +47,25 @@
   let toolhead = $derived(moonraker.state.toolhead);
   let isIdle = $derived(print.state === 'standby' || !print.filename);
   let progressPct = $derived(printPercent(print));
-  let remainingTime = $derived(remainingSeconds(print));
+  let remainingTime = $derived(remainingSeconds());
 
   let etaString = $derived.by(() => {
     if (print.state !== 'printing' || remainingTime <= 0) return '—';
-    const eta = new Date(Date.now() + remainingTime * 1000);
-    return eta.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return clockIn(remainingTime);
+  });
+
+  // While printing, the time it will really take; afterwards what the slicer had promised.
+  let totalTime = $derived.by(() => {
+    if (moonraker.isPrintActive && print.estimated_time > 0) {
+      return print.print_duration > 0 ? print.print_duration + remainingTime : expectedSeconds(print.estimated_time);
+    }
+    return print.estimated_time || print.total_duration;
+  });
+
+  let totalHint = $derived.by(() => {
+    if (!print.estimated_time) return undefined;
+    const pct = Math.round((printCounts.pace.factor - 1) * 100);
+    return i18n.t('time_hint', { slicer: formatDigitalTime(print.estimated_time), pct: `${pct > 0 ? '+' : ''}${pct}%` });
   });
 
   // Volumetric flow (mm³/s) = filament speed × filament cross-section (1.75 mm filament).
@@ -398,9 +411,9 @@
           <span class="stat-label">{i18n.t('stat_remaining')}</span>
           <span class="stat-val font-mono highlight-cyan">{remainingTime > 0 ? formatDigitalTime(remainingTime) : '—'}</span>
         </div>
-        <div class="stat-cell">
+        <div class="stat-cell" title={totalHint}>
           <span class="stat-label">{i18n.t('stat_total_est')}</span>
-          <span class="stat-val font-mono">{print.estimated_time > 0 ? formatDigitalTime(print.estimated_time) : formatDigitalTime(print.total_duration)}</span>
+          <span class="stat-val font-mono">{formatDigitalTime(totalTime)}</span>
         </div>
         <div class="stat-cell">
           <span class="stat-label">{i18n.t('stat_eta')}</span>
