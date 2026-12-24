@@ -8,6 +8,7 @@ import TempCard from './components/TempCard.svelte';
 import JogCard from './components/JogCard.svelte';
 import ControlsCard from './components/ControlsCard.svelte';
 import MiscCard from './components/MiscCard.svelte';
+import MacrosCard from './components/MacrosCard.svelte';
 import ConsoleCard from './components/ConsoleCard.svelte';
 import { moonraker } from './moonraker.svelte';
 import { settings, type ColumnCount } from './settings.svelte';
@@ -51,6 +52,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'jog', title: 'toolhead', icon: 'move', component: JogCard },
   { id: 'controls', title: 'extruder', icon: 'nozzle', component: ControlsCard },
   { id: 'misc', title: 'misc_title', icon: 'sliders', component: MiscCard },
+  { id: 'macros', title: 'macros_title', icon: 'play', component: MacrosCard },
   { id: 'console', title: 'console', icon: 'terminal', component: ConsoleCard },
   { id: 'camera', title: 'plugin_camera', icon: 'camera', plugin: 'camera', load: () => import('./components/CameraCard.svelte') },
   { id: 'spoolman', title: 'spoolman_title', icon: 'spool', plugin: 'spoolman', load: () => import('./components/SpoolmanCard.svelte') },
@@ -66,7 +68,7 @@ const TAB_LOADERS: Record<PluginTabId, Loader> = {
 export const DEFAULT_LAYOUTS: Record<ColumnCount, string[][]> = {
   4: [
     ['status', 'jog'],
-    ['temps', 'misc'],
+    ['temps', 'misc', 'macros'],
     ['controls', 'spoolman', 'system'],
     ['camera', 'console'],
   ],
@@ -74,14 +76,14 @@ export const DEFAULT_LAYOUTS: Record<ColumnCount, string[][]> = {
   // it is the view you watch next to the progress.
   3: [
     ['status', 'jog', 'camera'],
-    ['temps', 'misc', 'spoolman'],
+    ['temps', 'misc', 'macros', 'spoolman'],
     ['controls', 'console', 'system'],
   ],
   2: [
     ['status', 'jog', 'controls', 'console'],
-    ['temps', 'misc', 'spoolman', 'camera', 'system'],
+    ['temps', 'misc', 'macros', 'spoolman', 'camera', 'system'],
   ],
-  1: [['status', 'temps', 'jog', 'controls', 'misc', 'spoolman', 'camera', 'console', 'system']],
+  1: [['status', 'temps', 'jog', 'controls', 'misc', 'macros', 'spoolman', 'camera', 'console', 'system']],
 };
 
 const widgetById = new Map(WIDGETS.map((w) => [w.id, w]));

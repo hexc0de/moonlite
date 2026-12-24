@@ -35,7 +35,7 @@ Plugins are switched on and off in Settings → Plugins. Their components are se
 | 📁 Files  | [JogCard] (Toolhead & Z)  | [MiscCard] (Fans & Lights) | [CameraCard] (On-demand)   |
 | ⏱️ History|                           | [SpoolmanCard] (3-Spoke)   | [ConsoleCard] (G-code)     |
 | 🗺️ Mesh   |                           |                            |                            |
-| ⚙️ Config |                           |                            |                            |
+| ⚙️ Config |                           | [MacrosCard] (Buttons)     |                            |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -109,6 +109,14 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Real-time G-code terminal for Moonraker and Klipper.
 * Command input with history and shortcut pills (`STATUS`, `M105`, `GET_POSITION`, `M115`).
 * Log limited to 100 messages with auto-scroll toggle and clear button.
+
+### 2.8. MacrosCard (`src/lib/components/MacrosCard.svelte`, `MacroPicker.svelte`, `src/lib/macros.svelte.ts`)
+* Buttons for the commands you choose: the printer's own `gcode_macro` sections plus three built-ins (`Z-TILT`, bed mesh calibration, motors off), which are the default selection.
+* The pencil in the header opens the picker: search, checkboxes, and arrows that set the button order. The choice is stored per printer with the other settings in the Moonraker database.
+* Not listed: macros whose name starts with `_` and macros that override a command (`rename_existing`).
+* Parameters are read from the macro's template (`params.NAME`, `params['NAME']`). Such a button ends with `…` and opens a form; a literal `default(…)` is shown as the placeholder, and a field left empty is not sent, so the macro's own default applies. The values entered last are kept until the page is reloaded.
+* A button shows a spinner until Klipper has finished the command.
+* With the **Print Lock** on, all buttons are disabled while printing. While paused, macros work after a confirmation (e.g. a filament change); the built-ins stay blocked.
 
 ---
 

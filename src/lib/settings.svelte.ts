@@ -1,5 +1,5 @@
-// Interface settings shared by every browser: enabled plugins, dashboard layouts and
-// collapsed cards. Stored in the Moonraker database of the printer behind the page,
+// Interface settings shared by every browser: enabled plugins, dashboard layouts,
+// collapsed cards and chosen macros. Stored in the Moonraker database of the printer behind the page,
 // with a localStorage copy for a fast start.
 import { dbGet, dbSet } from './homeDb';
 import { storageGet, storageSet } from './storage';
@@ -20,6 +20,8 @@ export interface UiSettings {
   layouts: Partial<Record<ColumnCount, DashboardLayout>>;
   /** Ids of collapsed dashboard cards (the same in every layout). */
   collapsed: string[];
+  /** Printer id -> commands on the Macros card, in order; a missing id means the defaults. */
+  macros: Record<string, string[]>;
 }
 
 const CACHE_KEY = 'moonlite_settings';
@@ -29,7 +31,7 @@ const SAVE_DELAY_MS = 600;
 const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 function sanitize(raw: any): UiSettings {
-  const out: UiSettings = { plugins: {}, layouts: {}, collapsed: [] };
+  const out: UiSettings = { plugins: {}, layouts: {}, collapsed: [], macros: {} };
   if (!raw || typeof raw !== 'object') return out;
   if (raw.plugins && typeof raw.plugins === 'object') {
     for (const [id, on] of Object.entries(raw.plugins)) if (typeof on === 'boolean') out.plugins[id] = on;
@@ -43,6 +45,9 @@ function sanitize(raw: any): UiSettings {
     }
   }
   if (isStringList(raw.collapsed)) out.collapsed = raw.collapsed;
+  if (raw.macros && typeof raw.macros === 'object') {
+    for (const [id, names] of Object.entries(raw.macros)) if (isStringList(names)) out.macros[id] = names;
+  }
   return out;
 }
 
@@ -97,6 +102,15 @@ class SettingsStore {
     this.data.collapsed = this.isCollapsed(id)
       ? this.data.collapsed.filter((c) => c !== id)
       : [...this.data.collapsed, id];
+    this.save();
+  }
+
+  macros(printerId: string): string[] | undefined {
+    return this.data.macros[printerId];
+  }
+
+  setMacros(printerId: string, names: string[]) {
+    this.data.macros[printerId] = names;
     this.save();
   }
 

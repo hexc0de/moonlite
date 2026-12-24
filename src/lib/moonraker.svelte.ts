@@ -334,6 +334,9 @@ class MoonrakerClient {
 
   state = $state<PrinterState>(initialState());
 
+  /** New value for every fresh Klipper start or reconnect; null before the first one. */
+  klippySession = $state.raw<symbol | null>(null);
+
   /** Parts of the current file; raw because Klipper always sends whole lists. */
   excludeObject = $state.raw<ExcludeObjectState>(emptyExcludeObject());
 
@@ -440,6 +443,7 @@ class MoonrakerClient {
 
   private resetPrinterData() {
     this.state = initialState();
+    this.klippySession = null;
     this.excludeObject = emptyExcludeObject();
     this.system = { info: {}, mcus: [] };
     this.components = null;
@@ -624,6 +628,7 @@ class MoonrakerClient {
 
       const sub = await this.call('printer.objects.subscribe', { objects });
       // Fresh full snapshot: drop values that may belong to a previous config/host.
+      this.klippySession = Symbol('klippy');
       this.state.print = emptyPrint();
       this.excludeObject = emptyExcludeObject();
       this.state.sensors = {};
@@ -1123,6 +1128,12 @@ class MoonrakerClient {
   /** Calibration/maintenance macros that must not run during a job. */
   async machineGcode(script: string) {
     if (!this.guard(this.machineLocked)) return false;
+    return this.sendGcode(script);
+  }
+
+  /** A macro of the printer: blocked while printing, allowed while paused (e.g. a filament change). */
+  async runMacro(script: string) {
+    if (!this.guard(this.motionLocked)) return false;
     return this.sendGcode(script);
   }
 

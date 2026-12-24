@@ -8,7 +8,6 @@
   let hotendFanSpeed = $derived(Math.round((moonraker.state.misc?.hotend_fan_speed || 0) * 100));
   let boardFanSpeed = $derived(Math.round((moonraker.state.misc?.board_fan_speed || 0) * 100));
   let misc = $derived(moonraker.state.misc);
-  let machineLocked = $derived(moonraker.machineLocked);
 
   function adjustFan(delta: number) {
     const next = Math.min(100, Math.max(0, fanSpeedPct + delta));
@@ -93,16 +92,6 @@
           </span>
         </div>
       {/if}
-    </div>
-
-    <!-- Quick Macros Bar -->
-    <div class="macros-section">
-      <div class="macros-title">{i18n.t('quick_macros')}</div>
-      <div class="macro-btns">
-        <button class="m-btn" disabled={machineLocked} onclick={() => moonraker.machineGcode('Z_TILT_ADJUST')}>Z-TILT</button>
-        <button class="m-btn" disabled={machineLocked} onclick={() => moonraker.machineGcode('BED_MESH_CALIBRATE')}>{i18n.t('nav_bedmesh')}</button>
-        <button class="m-btn" disabled={machineLocked} onclick={() => moonraker.motorsOff()}>{i18n.t('motors_off_short')}</button>
-      </div>
     </div>
   </div>
 </div>
@@ -263,45 +252,5 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-  }
-
-  .macros-section {
-    background: #111215;
-    border: 1px solid #282a30;
-    border-radius: 6px;
-    padding: 8px 10px;
-  }
-
-  .macros-title {
-    font-size: 0.75rem;
-    color: #9ca3af;
-    margin-bottom: 6px;
-  }
-
-  .macro-btns {
-    display: flex;
-    gap: 6px;
-  }
-
-  .m-btn {
-    flex: 1;
-    background: #1e2025;
-    border: 1px solid #282a30;
-    color: #d1d5db;
-    padding: 6px 4px;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.1s ease;
-  }
-  .m-btn:hover:not(:disabled) {
-    background: #2a2d34;
-    border-color: #38bdf8;
-    color: #38bdf8;
-  }
-  .m-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
   }
 </style>
