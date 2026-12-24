@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Moonlite settings: dashboard layout and built-in plugins.
+  // Moonlite settings: dashboard layout, sounds and built-in plugins.
   import Icon from './Icon.svelte';
   import { PLUGINS, plugins } from '../plugins.svelte';
   import { settings } from '../settings.svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { printAlerts } from '../printAlerts.svelte';
   import { ui } from '../ui.svelte';
 
   let { onCustomize }: { onCustomize: () => void } = $props();
@@ -48,6 +49,21 @@
         <div class="row-actions">
           <button class="btn btn-primary" onclick={onCustomize}><Icon name="columns" /> {i18n.t('layout_edit')}</button>
           <button class="btn btn-secondary" onclick={resetAll} disabled={!savedLayouts}>{i18n.t('layout_reset_all')}</button>
+        </div>
+      </section>
+
+      <section>
+        <h3><Icon name="bell" /> {i18n.t('sounds_title')}</h3>
+        <p class="desc">{i18n.t('sounds_desc')}</p>
+        <div class="row-actions">
+          <label class="sound-switch">
+            <span class="switch">
+              <input type="checkbox" checked={printAlerts.sounds} onchange={(e) => printAlerts.setSounds(e.currentTarget.checked)} />
+              <span class="slider"></span>
+            </span>
+            {i18n.t('sounds_enable')}
+          </label>
+          <button class="btn btn-secondary" onclick={() => printAlerts.play('done')}>{i18n.t('sounds_test')}</button>
         </div>
       </section>
 
@@ -138,6 +154,15 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+  }
+
+  .sound-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
   }
 
   .plugin-list {

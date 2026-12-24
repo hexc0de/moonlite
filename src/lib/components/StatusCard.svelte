@@ -6,6 +6,7 @@
   import { confirmAndPrint } from '../printStart';
   import { ui } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
+  import { printPercent, remainingSeconds } from '../printTime';
   import ThumbPreview from './ThumbPreview.svelte';
   import PartsMap from './PartsMap.svelte';
 
@@ -44,18 +45,8 @@
   let print = $derived(moonraker.state.print);
   let toolhead = $derived(moonraker.state.toolhead);
   let isIdle = $derived(print.state === 'standby' || !print.filename);
-  let progressPct = $derived(Math.min(100, Math.max(0, Math.round((print.progress || 0) * 100))));
-  
-  let remainingTime = $derived.by(() => {
-    if (print.estimated_time > 0 && print.print_duration > 0) {
-      return Math.max(0, print.estimated_time - print.print_duration);
-    }
-    if (print.progress > 0 && print.print_duration > 0) {
-      const totalEstimated = print.print_duration / print.progress;
-      return Math.max(0, totalEstimated - print.print_duration);
-    }
-    return 0;
-  });
+  let progressPct = $derived(printPercent(print));
+  let remainingTime = $derived(remainingSeconds(print));
 
   let etaString = $derived.by(() => {
     if (print.state !== 'printing' || remainingTime <= 0) return '—';

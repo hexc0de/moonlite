@@ -15,6 +15,7 @@
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
   import { printCounts } from './lib/printCounts.svelte';
+  import { printAlerts } from './lib/printAlerts.svelte';
   import { tick, untrack } from 'svelte';
 
   type Tab = 'dashboard' | 'files' | 'config' | PluginTabId;
@@ -56,10 +57,10 @@
     document.getElementById('system-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  // Browser tabs on different printers are told apart by the printer name.
   $effect(() => {
-    document.title = printers.multiple ? `${printers.current.name} · Moonlite` : 'Moonlite';
+    document.title = printAlerts.title;
   });
+  $effect(() => printAlerts.watch());
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
     if (ui.configDirty || uploads.current) e.preventDefault();

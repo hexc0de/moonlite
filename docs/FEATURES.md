@@ -130,6 +130,10 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 
 ---
 
+### 2.10. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)
+* While a job is loaded the browser tab shows its progress and the time left, e.g. `45% · 1h 20m · Moonlite`; `⏸`, `✓` and `⚠` mark a paused, finished and failed print.
+* A short generated sound when a print ends, pauses (not when this tab asked for the pause) or fails, including a Klipper shutdown during a print. Switched per browser in Settings → Sounds. Browsers allow sound only after a click on the page; system notifications are not used because they need HTTPS.
+
 ## 3. Dedicated Navigation Tabs
 
 ### 3.1. Print History Tab (`src/lib/components/HistoryTab.svelte`)
@@ -148,7 +152,6 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Search: Real-time search across filenames, slicers, and filaments (over the last 200 jobs).
   - Row items: 3D preview thumbnail, filename, status badge, start time, estimated vs actual duration with delta, filament usage, and slicer version.
   - 1-click **Reprint** (disabled when the file no longer exists) and **Delete** actions.
-
 * **Photos** (`PhotoViewer.svelte`): a column with the picture a Moonraker plugin attached to the job (`auxiliary_data` entry `photos`; HelixScreen takes one when a print ends). A click opens it large, ←/→ go through the jobs in the table. Without such pictures the column does not appear.
 
 ### 3.2. G-Code Files Tab (`src/lib/components/FilesTab.svelte`)

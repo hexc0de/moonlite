@@ -1118,7 +1118,11 @@ class MoonrakerClient {
     return this.action(`Start print: ${filename}`, 'printer.print.start', { filename });
   }
 
+  /** When this tab last asked for a pause (ms), 0 = never. */
+  pauseRequestedAt = 0;
+
   pausePrint() {
+    this.pauseRequestedAt = Date.now();
     return this.action('PAUSE requested', 'printer.print.pause');
   }
 

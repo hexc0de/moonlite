@@ -29,6 +29,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Cancel a Single Part**: A map of the bed shows the labelled parts of the running print; click the one that came loose and the others keep printing (`EXCLUDE_OBJECT`).
 * **Completed Print Actions**: Mainsail-style 🧹 **Clear (Reset)** button (`SDCARD_RESET_FILE`) and 🖨️ **Reprint** button.
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures. Pick the active spool from the list; before a print Moonlite warns when it holds too little filament or another material.
+* **Tab Title & Sounds**: Print progress and time left in the browser tab title, and a short sound when a print ends, pauses or fails.
 * **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, searchable table, photos of the finished parts (taken by HelixScreen), and 1-click reprint/delete.
 * **Calibration**: Bed screws drawn on a bed map with the turns they need, PID tuning for every heater, and input shaper tests with a comparison table.
 * **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, live acceleration and speed limits, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
