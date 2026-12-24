@@ -73,11 +73,20 @@ class SettingsStore {
   data = $state<UiSettings>(readCache());
 
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Local changes not yet written: a late load must not overwrite them. */
-  private dirty = false;
+  /** Parts changed here and not yet written: a late load must not overwrite them. */
+  private changed = new Set<keyof UiSettings>();
+  private saving = false;
 
   constructor() {
     void this.load();
+    // Another browser may have changed something while this tab was in the background.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void this.load();
+    });
+  }
+
+  private get dirty(): boolean {
+    return this.changed.size > 0 || this.saving;
   }
 
   pluginEnabled(id: string, fallback = true): boolean {
@@ -86,7 +95,7 @@ class SettingsStore {
 
   setPlugin(id: string, enabled: boolean) {
     this.data.plugins[id] = enabled;
-    this.save();
+    this.save('plugins');
   }
 
   layout(n: ColumnCount): DashboardLayout | undefined {
@@ -96,12 +105,12 @@ class SettingsStore {
   setLayout(n: ColumnCount, layout: DashboardLayout | undefined) {
     if (layout) this.data.layouts[n] = layout;
     else delete this.data.layouts[n];
-    this.save();
+    this.save('layouts');
   }
 
   resetLayouts() {
     this.data.layouts = {};
-    this.save();
+    this.save('layouts');
   }
 
   isCollapsed(id: string): boolean {
@@ -112,7 +121,7 @@ class SettingsStore {
     this.data.collapsed = this.isCollapsed(id)
       ? this.data.collapsed.filter((c) => c !== id)
       : [...this.data.collapsed, id];
-    this.save();
+    this.save('collapsed');
   }
 
   macros(printerId: string): string[] | undefined {
@@ -121,7 +130,7 @@ class SettingsStore {
 
   setMacros(printerId: string, names: string[]) {
     this.data.macros[printerId] = names;
-    this.save();
+    this.save('macros');
   }
 
   maintenance(printerId: string): MaintenanceTask[] {
@@ -130,12 +139,12 @@ class SettingsStore {
 
   setMaintenance(printerId: string, tasks: MaintenanceTask[]) {
     this.data.maintenance[printerId] = tasks;
-    this.save();
+    this.save('maintenance');
   }
 
   setPresets(presets: TempPreset[] | undefined) {
     this.data.presets = presets;
-    this.save();
+    this.save('presets');
   }
 
   private async load() {
@@ -148,28 +157,54 @@ class SettingsStore {
     if (this.dirty) return;
     if (value === undefined) {
       // First start with this database: publish what this browser had.
-      if (storageGet(CACHE_KEY)) this.save();
+      if (storageGet(CACHE_KEY)) this.save(...(Object.keys(this.data) as (keyof UiSettings)[]));
       return;
     }
-    this.data = sanitize(value);
-    storageSet(CACHE_KEY, JSON.stringify(this.data));
+    this.adopt(value);
+  }
+
+  /** Takes over the stored settings; the page only redraws when something is different. */
+  private adopt(value: unknown) {
+    const next = sanitize(value);
+    const json = JSON.stringify(next);
+    if (json !== JSON.stringify(this.data)) this.data = next;
+    storageSet(CACHE_KEY, json);
   }
 
   /** Writes the cache now and the database shortly after (drags change the layout often). */
-  private save() {
-    this.dirty = true;
-    const snapshot = $state.snapshot(this.data);
-    storageSet(CACHE_KEY, JSON.stringify(snapshot));
+  private save(...parts: (keyof UiSettings)[]) {
+    for (const part of parts) this.changed.add(part);
+    storageSet(CACHE_KEY, JSON.stringify($state.snapshot(this.data)));
+    this.scheduleWrite();
+  }
+
+  private scheduleWrite() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(async () => {
+    this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
-      try {
-        await dbSet(DB_KEY, $state.snapshot(this.data));
-        this.dirty = false;
-      } catch (e) {
-        console.warn('Could not save the settings to Moonraker', e);
-      }
+      if (this.saving) this.scheduleWrite();
+      else void this.write();
     }, SAVE_DELAY_MS);
+  }
+
+  /** Puts only the parts changed here over the stored settings, so an old tab cannot undo the rest. */
+  private async write() {
+    const parts = [...this.changed];
+    this.changed.clear();
+    this.saving = true;
+    try {
+      const stored = await dbGet(DB_KEY);
+      const local = $state.snapshot(this.data) as UiSettings;
+      const merged: Record<string, unknown> = stored && typeof stored === 'object' ? { ...stored } : {};
+      for (const part of parts) merged[part] = local[part];
+      await dbSet(DB_KEY, merged);
+      if (this.changed.size === 0) this.adopt(merged);
+    } catch (e) {
+      for (const part of parts) this.changed.add(part); // goes along with the next change
+      console.warn('Could not save the settings to Moonraker', e);
+    } finally {
+      this.saving = false;
+    }
   }
 }
 

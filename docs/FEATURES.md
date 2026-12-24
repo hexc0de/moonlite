@@ -11,7 +11,7 @@ The dashboard uses 4, 3, 2 or 1 columns depending on the width of the content ar
 * **Customize dashboard** (Settings → Dashboard) switches to edit mode: every card becomes a tile that can be dragged between columns (mouse anywhere on the tile, touch by the grip so the page still scrolls), the eye button or the *Hidden cards* tray hides it, **Reset** returns this column count to the default.
 * Each column count keeps its own layout. Cards added later (a newly enabled plugin) go to the shortest column.
 * A click on the empty part of a card header collapses the card to its header; its buttons keep working.
-* Layouts, collapsed cards and plugin switches are stored in the Moonraker database (`moonlite` namespace, key `settings`) of the printer that serves the page, with a copy in `localStorage`.
+* Layouts, collapsed cards and plugin switches are stored in the Moonraker database (`moonlite` namespace, key `settings`) of the printer that serves the page, with a copy in `localStorage`. A browser writes only the parts it changed and reads the rest again when its tab comes to the front, so an old tab does not undo changes made elsewhere.
 
 ### Plugins (`src/lib/plugins.svelte.ts`)
 
