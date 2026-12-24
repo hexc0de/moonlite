@@ -77,6 +77,8 @@ export interface PrinterState {
     hotend_fan_speed?: number;
     board_fan_speed?: number;
     filament_detected?: boolean;
+    /** The sensor pauses the print on a runout. Klipper switches it on again at every start. */
+    filament_sensor_enabled?: boolean;
   };
 }
 
@@ -862,9 +864,9 @@ class MoonrakerClient {
     if (controllerFan && update[controllerFan] && 'speed' in update[controllerFan]) {
       misc.board_fan_speed = update[controllerFan].speed;
     }
-    if (filamentSensor && update[filamentSensor] && 'filament_detected' in update[filamentSensor]) {
-      misc.filament_detected = update[filamentSensor].filament_detected;
-    }
+    const sensor = filamentSensor ? update[filamentSensor] : null;
+    if (sensor && 'filament_detected' in sensor) misc.filament_detected = sensor.filament_detected;
+    if (sensor && 'enabled' in sensor) misc.filament_sensor_enabled = sensor.enabled;
   }
 
   private applyMcuUpdate(key: string, val: Record<string, any>) {
@@ -1296,6 +1298,11 @@ class MoonrakerClient {
   setPartFan(pct: number) {
     const s = Math.min(255, Math.max(0, Math.round((pct / 100) * 255)));
     return this.sendGcode(`M106 S${s}`);
+  }
+
+  setFilamentSensor(on: boolean) {
+    const name = this.objects.filamentSensor?.split(' ').pop();
+    if (name) this.sendGcode(`SET_FILAMENT_SENSOR SENSOR=${name} ENABLE=${on ? 1 : 0}`);
   }
 
   get hasLight(): boolean {

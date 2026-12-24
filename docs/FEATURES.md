@@ -77,7 +77,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Remaining filament progress bar.
   - Recommended Nozzle and Bed temperatures (e.g. `255°C / 80°C`).
 * **Choose spool** (pencil in the header): searchable list of all spools, last used first, empty ones at the end. A click makes a spool active in Moonraker (`server.spoolman.post_spool_id`), which then books the used filament on it; "No spool" stops the booking.
-* **Check before a print**: every print start asks first, and the question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. A Spoolman that does not answer within 3 s is ignored.
+* **Check before a print**: every print start asks first, and the question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. It also warns when the filament sensor is on and sees no filament. A Spoolman that does not answer within 3 s is ignored.
 
 ### 2.3. TempCard (`src/lib/components/TempCard.svelte`)
 * Monitors Extruder, Heater Bed, and every `temperature_sensor` / `temperature_host` the printer defines.
@@ -138,12 +138,16 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * When one is due, a chip in the header names it on every tab; a click opens the card.
 * Stored per printer in the shared settings, key `maintenance`.
 
-### 2.11. Restart and power (`src/lib/components/KlippyBanner.svelte`, `PowerButtons.svelte`)
+### 2.11. MiscCard (`src/lib/components/MiscCard.svelte`)
+* Part fan slider, chamber light switch, hotend and board fan speeds; each is shown only when the printer has it.
+* Filament sensor: its reading and a switch (`SET_FILAMENT_SENSOR`). Klipper turns the sensor on again at every start.
+
+### 2.12. Restart and power (`src/lib/components/KlippyBanner.svelte`, `PowerButtons.svelte`)
 * While Klipper is not ready a banner above every tab says why and offers **Restart Klipper** (`FIRMWARE_RESTART`), e.g. after an emergency stop. When the Klipper process itself is not running for a while, the button restarts its service.
 * The power button of the System card opens **Restart Klipper**, **Reboot the computer** and **Shut down**. Each asks first, and all are refused while a job is printing or paused. A shutdown with a hot nozzle warns to let it cool down before cutting the power.
 * Once Klipper has stopped, a job that was printing counts as lost, so it no longer blocks the restart.
 
-### 2.12. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)
+### 2.13. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)
 * While a job is loaded the browser tab shows its progress and the time left, e.g. `45% · 1h 20m · Moonlite`; `⏸`, `✓` and `⚠` mark a paused, finished and failed print.
 * A short generated sound when a print ends, pauses (not when this tab asked for the pause) or fails, including a Klipper shutdown during a print. Switched per browser in Settings → Sounds. Browsers allow sound only after a click on the page; system notifications are not used because they need HTTPS.
 

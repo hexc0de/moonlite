@@ -8,6 +8,7 @@
   let hotendFanSpeed = $derived(Math.round((moonraker.state.misc?.hotend_fan_speed || 0) * 100));
   let boardFanSpeed = $derived(Math.round((moonraker.state.misc?.board_fan_speed || 0) * 100));
   let misc = $derived(moonraker.state.misc);
+  let sensorOn = $derived(misc.filament_sensor_enabled !== false);
 
   function adjustFan(delta: number) {
     const next = Math.min(100, Math.max(0, fanSpeedPct + delta));
@@ -86,10 +87,23 @@
       {#if misc.filament_detected !== undefined}
         <div class="stat-cell">
           <span class="stat-name">{i18n.t('filament_sensor')}</span>
-          <span class="stat-val status-tag" class:detected={misc.filament_detected}>
-            <span class="dot"></span>
-            {misc.filament_detected ? i18n.t('filament_detected') : i18n.t('filament_empty')}
-          </span>
+          <div class="sensor">
+            <span class="stat-val status-tag" class:detected={misc.filament_detected} class:off={!sensorOn}>
+              <span class="dot"></span>
+              {misc.filament_detected ? i18n.t('filament_detected') : i18n.t('filament_empty')}
+            </span>
+            {#if misc.filament_sensor_enabled !== undefined}
+              <button
+                class="switch-btn"
+                class:active={sensorOn}
+                aria-pressed={sensorOn}
+                onclick={() => moonraker.setFilamentSensor(!sensorOn)}
+                title={i18n.t('filament_sensor_hint')}
+              >
+                {sensorOn ? i18n.t('switch_on') : i18n.t('switch_off')}
+              </button>
+            {/if}
+          </div>
         </div>
       {/if}
     </div>
@@ -261,6 +275,17 @@
   }
   .status-tag.detected {
     color: #22c55e;
+  }
+  /* A switched off sensor does not watch the print, so its reading is no alarm. */
+  .status-tag.off {
+    color: #6b7280;
+  }
+  .sensor {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 8px;
   }
   .dot {
     width: 6px;

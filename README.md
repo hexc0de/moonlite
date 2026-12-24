@@ -37,6 +37,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, live acceleration and speed limits, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
 * **Flow & Pressure Advance**: Flow rate (`M221`) slider with ±1% steps and live pressure advance / smooth time editing (`SET_PRESSURE_ADVANCE`), usable while printing.
 * **Macros**: Pick the printer's macros you want as buttons and put them in order; macros with parameters open a small form with their defaults.
+* **Filament Sensor**: Switch the runout sensor on and off; a print start warns when it sees no filament.
 * **G-code Console**: Real-time terminal with command history.
 * **Drag & Drop Upload**: Drop G-code files anywhere on the page; progress and cancel included.
 * **Bed Mesh Heatmap**: 2D bed mesh heatmap with profile switching and 1-click calibration.
