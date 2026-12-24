@@ -1,5 +1,5 @@
 // What Moonraker's job history says: how many times each G-code file was printed and when last, and
-// how the last prints compare with the slicer's estimate. The job records are dropped after counting.
+// what the last prints tell about time and the printer model in the files. The job records are dropped after counting.
 import { moonraker } from './moonraker.svelte';
 
 export interface PrintCount {
@@ -31,7 +31,7 @@ interface CountedJob {
   start_time?: number;
   print_duration?: number;
   total_duration?: number;
-  metadata?: { estimated_time?: number };
+  metadata?: { estimated_time?: number; printer_model?: string };
 }
 
 class PrintCounts {
@@ -48,12 +48,18 @@ class PrintCounts {
     return { factor: Math.min(2, Math.max(0.5, factor)), prep: median(this.paces.map((p) => p.prep)) };
   });
 
+  /** Finished prints per printer model the files were sliced for. */
+  models = $state.raw<Record<string, number>>({});
+
   private generation = 0;
 
   constructor() {
     moonraker.onHistoryChanged((event) => {
       if (event.action !== 'finished' || !event.job) return;
       this.apply(event.job, 1);
+      const models = { ...this.models };
+      addModel(models, event.job);
+      this.models = models;
       this.paces = [...paceOf(event.job), ...this.paces].slice(0, PACE_JOBS);
     });
   }
@@ -69,6 +75,7 @@ class PrintCounts {
     this.generation++;
     this.counts = {};
     this.paces = [];
+    this.models = {};
     this.loaded = false;
   }
 
@@ -77,6 +84,7 @@ class PrintCounts {
     const gen = ++this.generation;
     const next: Record<string, PrintCount> = {};
     const paces: PrintPace[] = [];
+    const models: Record<string, number> = {};
     try {
       for (let start = 0; ; start += PAGE_SIZE) {
         const res = await moonraker.request(
@@ -88,12 +96,14 @@ class PrintCounts {
         const jobs: CountedJob[] = res?.jobs ?? [];
         for (const job of jobs) {
           add(next, job, 1);
+          addModel(models, job);
           if (paces.length < PACE_JOBS) paces.push(...paceOf(job));
         }
         if (jobs.length < PAGE_SIZE || start + PAGE_SIZE >= (res?.count ?? 0)) break;
       }
       this.counts = next;
       this.paces = paces;
+      this.models = models;
       this.loaded = true;
     } catch (e) {
       console.warn('Failed to load print counts', e);
@@ -111,6 +121,11 @@ class PrintCounts {
     add(next, job, delta);
     this.counts = next;
   }
+}
+
+function addModel(models: Record<string, number>, job: CountedJob) {
+  const model = job.metadata?.printer_model;
+  if (model && job.status === 'completed') models[model] = (models[model] ?? 0) + 1;
 }
 
 function median(values: number[]): number {

@@ -79,7 +79,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Remaining filament progress bar.
   - Recommended Nozzle and Bed temperatures (e.g. `255°C / 80°C`).
 * **Choose spool** (pencil in the header): searchable list of all spools, last used first, empty ones at the end. A click makes a spool active in Moonraker (`server.spoolman.post_spool_id`), which then books the used filament on it; "No spool" stops the booking.
-* **Check before a print**: every print start asks first and says when the print will be done. The question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. It also warns when the filament sensor is on and sees no filament. A Spoolman that does not answer within 3 s is ignored.
+* **Check before a print**: every print start asks first and says when the print will be done. The question warns when the active spool has less filament left than the slicer's weight for the file, or when the file is sliced for another material. It also warns when the filament sensor is on and sees no filament, when the file is sliced for another nozzle than `nozzle_diameter` in `printer.cfg`, and when it is sliced for a printer model none of the finished prints used (from 5 prints on). A Spoolman that does not answer within 3 s is ignored.
 
 ### 2.3. TempCard (`src/lib/components/TempCard.svelte`)
 * Monitors Extruder, Heater Bed, and every `temperature_sensor` / `temperature_host` the printer defines.

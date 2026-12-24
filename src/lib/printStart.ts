@@ -1,5 +1,5 @@
 // Every print start asks first; the question also says when the print will be done, and warns when
-// the sensor sees no filament or the active spool does not fit the file.
+// the sensor sees no filament, or the file does not fit the nozzle, the printer or the active spool.
 import { i18n } from './i18n.svelte';
 import { moonraker } from './moonraker.svelte';
 import { plugins } from './plugins.svelte';
@@ -33,11 +33,32 @@ export async function confirmAndPrint(filename: string, question: string): Promi
   const warnings: string[] = [];
   const { filament_detected, filament_sensor_enabled } = moonraker.state.misc;
   if (filament_detected === false && filament_sensor_enabled !== false) warnings.push(i18n.t('print_no_filament'));
+  if (meta) warnings.push(...printerWarnings(meta));
   if (meta && spoolKnown) warnings.push(...spoolWarnings(meta));
 
   const opts = warnings.length ? { danger: true, okLabel: i18n.t('print_anyway'), backLabel: i18n.t('dialog_back') } : {};
   if (!(await ui.confirm([...text, ...warnings].join('\n\n'), opts))) return false;
   return moonraker.startPrint(filename);
+}
+
+/** With fewer finished prints the history cannot tell which printer model is the right one. */
+const MODEL_MIN_JOBS = 5;
+
+/** A file sliced for another nozzle or another printer. */
+function printerWarnings(meta: Record<string, any>): string[] {
+  const out: string[] = [];
+  const nozzle = Number(moonraker.config?.extruder?.nozzle_diameter);
+  const sliced = Number(meta.nozzle_diameter);
+  if (nozzle > 0 && sliced > 0 && Math.abs(nozzle - sliced) > 0.01) {
+    out.push(i18n.t('print_nozzle_differs', { sliced, nozzle }));
+  }
+  // Klipper does not know its model, but the finished prints do.
+  const models = Object.entries(printCounts.models).sort((a, b) => b[1] - a[1]);
+  const known = models.reduce((sum, [, count]) => sum + count, 0);
+  if (meta.printer_model && known >= MODEL_MIN_JOBS && !printCounts.models[meta.printer_model]) {
+    out.push(i18n.t('print_model_differs', { sliced: meta.printer_model, usual: models[0][0] }));
+  }
+  return out;
 }
 
 function spoolWarnings(meta: Record<string, any>): string[] {
