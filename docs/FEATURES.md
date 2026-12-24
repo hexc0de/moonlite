@@ -20,6 +20,7 @@ The dashboard uses 4, 3, 2 or 1 columns depending on the width of the content ar
 | Camera | Camera card | An enabled webcam in Moonraker (added in Mainsail/Fluidd or as `[webcam]` in `moonraker.conf`), or an address saved in the card earlier |
 | Spoolman | Spoolman card | Moonraker `spoolman` component |
 | System | System card, header warnings, versions pane in Configuration | — |
+| Maintenance | Maintenance card, header reminder | Moonraker `history` component |
 | History | History tab | — |
 | Bed Mesh | Bed Mesh tab | — |
 | Calibration | Calibration tab | — |
@@ -130,7 +131,13 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 
 ---
 
-### 2.10. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)
+### 2.10. MaintenanceCard (`src/lib/components/MaintenanceCard.svelte`, `src/lib/maintenance.svelte.ts`)
+* Reminders counted in print hours (e.g. lubricate the rails every 200 h). The hours are `total_print_time` of the job history plus the running job.
+* The pencil adds, renames and deletes reminders and sets the interval. A new one counts from the moment it is added; **Done** starts the counter over.
+* When one is due, a chip in the header names it on every tab; a click opens the card.
+* Stored per printer in the shared settings, key `maintenance`.
+
+### 2.11. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)
 * While a job is loaded the browser tab shows its progress and the time left, e.g. `45% · 1h 20m · Moonlite`; `⏸`, `✓` and `⚠` mark a paused, finished and failed print.
 * A short generated sound when a print ends, pauses (not when this tab asked for the pause) or fails, including a Klipper shutdown during a print. Switched per browser in Settings → Sounds. Browsers allow sound only after a click on the page; system notifications are not used because they need HTTPS.
 

@@ -53,6 +53,13 @@ export const PLUGINS: PluginDef[] = [
   },
   { id: 'spoolman', title: 'spoolman_title', description: 'plugin_spoolman_desc', icon: 'spool', requires: 'spoolman' },
   { id: 'system', title: 'system_title', description: 'plugin_system_desc', icon: 'cpu' },
+  {
+    id: 'maintenance',
+    title: 'maint_title',
+    description: 'plugin_maintenance_desc',
+    icon: 'brush-cleaning',
+    requires: 'history',
+  },
   { id: 'history', title: 'nav_history', description: 'plugin_history_desc', icon: 'history' },
   { id: 'bedmesh', title: 'nav_bedmesh', description: 'plugin_bedmesh_desc', icon: 'bed-mesh' },
   { id: 'calibration', title: 'nav_calibration', description: 'plugin_calibration_desc', icon: 'wrench' },
@@ -69,6 +76,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'camera', title: 'plugin_camera', icon: 'camera', plugin: 'camera', load: () => import('./components/CameraCard.svelte') },
   { id: 'spoolman', title: 'spoolman_title', icon: 'spool', plugin: 'spoolman', load: () => import('./components/SpoolmanCard.svelte') },
   { id: 'system', title: 'system_title', icon: 'cpu', plugin: 'system', load: () => import('./components/SystemCard.svelte') },
+  { id: 'maintenance', title: 'maint_title', icon: 'brush-cleaning', plugin: 'maintenance', load: () => import('./components/MaintenanceCard.svelte') },
 ];
 
 const TAB_LOADERS: Record<PluginTabId, Loader> = {
@@ -89,7 +97,7 @@ export const DEFAULT_LAYOUTS: Record<ColumnCount, string[][]> = {
   4: [
     ['status', 'jog'],
     ['temps', 'misc', 'macros'],
-    ['controls', 'spoolman', 'system'],
+    ['controls', 'spoolman', 'system', 'maintenance'],
     ['camera', 'console'],
   ],
   // The camera sits under the print status: it starts switched off (one line), and when on
@@ -97,13 +105,13 @@ export const DEFAULT_LAYOUTS: Record<ColumnCount, string[][]> = {
   3: [
     ['status', 'jog', 'camera'],
     ['temps', 'misc', 'macros', 'spoolman'],
-    ['controls', 'console', 'system'],
+    ['controls', 'console', 'system', 'maintenance'],
   ],
   2: [
     ['status', 'jog', 'controls', 'console'],
-    ['temps', 'misc', 'macros', 'spoolman', 'camera', 'system'],
+    ['temps', 'misc', 'macros', 'spoolman', 'camera', 'system', 'maintenance'],
   ],
-  1: [['status', 'temps', 'jog', 'controls', 'misc', 'macros', 'spoolman', 'camera', 'console', 'system']],
+  1: [['status', 'temps', 'jog', 'controls', 'misc', 'macros', 'spoolman', 'camera', 'console', 'system', 'maintenance']],
 };
 
 const widgetById = new Map(WIDGETS.map((w) => [w.id, w]));

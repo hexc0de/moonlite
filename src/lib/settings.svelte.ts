@@ -1,7 +1,8 @@
 // Interface settings shared by every browser: enabled plugins, dashboard layouts,
-// collapsed cards, chosen macros and temperature presets. Stored in the Moonraker database of the printer behind the page,
-// with a localStorage copy for a fast start.
+// collapsed cards, chosen macros, temperature presets and maintenance reminders. Stored in the
+// Moonraker database of the printer behind the page, with a localStorage copy for a fast start.
 import { dbGet, dbSet } from './homeDb';
+import { sanitizeTasks, type MaintenanceTask } from './maintenanceTasks';
 import { storageGet, storageSet } from './storage';
 import { sanitizePresets, type TempPreset } from './tempPresets';
 
@@ -23,6 +24,8 @@ export interface UiSettings {
   collapsed: string[];
   /** Printer id -> commands on the Macros card, in order; a missing id means the defaults. */
   macros: Record<string, string[]>;
+  /** Printer id -> maintenance reminders. */
+  maintenance: Record<string, MaintenanceTask[]>;
   /** Temperature presets; undefined means the built-in ones. */
   presets?: TempPreset[];
 }
@@ -34,7 +37,7 @@ const SAVE_DELAY_MS = 600;
 const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 function sanitize(raw: any): UiSettings {
-  const out: UiSettings = { plugins: {}, layouts: {}, collapsed: [], macros: {} };
+  const out: UiSettings = { plugins: {}, layouts: {}, collapsed: [], macros: {}, maintenance: {} };
   if (!raw || typeof raw !== 'object') return out;
   if (raw.plugins && typeof raw.plugins === 'object') {
     for (const [id, on] of Object.entries(raw.plugins)) if (typeof on === 'boolean') out.plugins[id] = on;
@@ -50,6 +53,9 @@ function sanitize(raw: any): UiSettings {
   if (isStringList(raw.collapsed)) out.collapsed = raw.collapsed;
   if (raw.macros && typeof raw.macros === 'object') {
     for (const [id, names] of Object.entries(raw.macros)) if (isStringList(names)) out.macros[id] = names;
+  }
+  if (raw.maintenance && typeof raw.maintenance === 'object') {
+    for (const [id, tasks] of Object.entries(raw.maintenance)) out.maintenance[id] = sanitizeTasks(tasks);
   }
   out.presets = sanitizePresets(raw.presets);
   return out;
@@ -115,6 +121,15 @@ class SettingsStore {
 
   setMacros(printerId: string, names: string[]) {
     this.data.macros[printerId] = names;
+    this.save();
+  }
+
+  maintenance(printerId: string): MaintenanceTask[] {
+    return this.data.maintenance[printerId] ?? [];
+  }
+
+  setMaintenance(printerId: string, tasks: MaintenanceTask[]) {
+    this.data.maintenance[printerId] = tasks;
     this.save();
   }
 

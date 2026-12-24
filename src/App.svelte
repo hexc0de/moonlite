@@ -15,6 +15,7 @@
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
   import { printCounts } from './lib/printCounts.svelte';
+  import { maintenance } from './lib/maintenance.svelte';
   import { printAlerts } from './lib/printAlerts.svelte';
   import { tick, untrack } from 'svelte';
 
@@ -38,6 +39,11 @@
     if (moonraker.connected) untrack(() => printCounts.load());
   });
 
+  // Print hours for the maintenance reminders.
+  $effect(() => {
+    if (moonraker.connected && plugins.enabled('maintenance')) untrack(() => maintenance.load());
+  });
+
   const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
   async function switchTab(tab: Tab) {
@@ -49,12 +55,12 @@
     ui.dashboardEditing = false;
   }
 
-  // Header warning chip: open the dashboard and bring the System card into view.
-  async function showSystem() {
+  // Header warning chips: open the dashboard and bring the card into view.
+  async function showCard(id: 'system' | 'maintenance') {
     await switchTab('dashboard');
     if (currentTab !== 'dashboard') return;
     await tick();
-    document.getElementById('system-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById(`${id}-card`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   $effect(() => {
@@ -136,7 +142,7 @@
 
   <!-- Right Main Area -->
   <div class="content-wrapper">
-    <Header onShowSystem={showSystem} />
+    <Header onShowCard={showCard} />
 
     {#if moonraker.error && !moonraker.connected}
       <div class="banner-error">

@@ -4,12 +4,15 @@
   import { moonraker } from '../moonraker.svelte';
   import { printers } from '../printers.svelte';
   import { plugins } from '../plugins.svelte';
+  import { maintenance } from '../maintenance.svelte';
   import { i18n, LOCALE_NAMES, type Locale } from '../i18n.svelte';
 
-  let { onShowSystem }: { onShowSystem?: () => void } = $props();
+  let { onShowCard }: { onShowCard?: (id: 'system' | 'maintenance') => void } = $props();
 
   let warnings = $derived(moonraker.connected && plugins.enabled('system') ? moonraker.systemWarnings : []);
   let warningText = $derived(warnings.map((w) => i18n.t(`sysw_${w.id}`, { value: w.value })));
+
+  let due = $derived(moonraker.connected && plugins.active('maintenance') ? maintenance.due : []);
 
   let isLangOpen = $state(false);
 
@@ -49,9 +52,20 @@
       {/if}
 
       {#if warnings.length}
-        <button class="badge badge-warning sys-warning" onclick={() => onShowSystem?.()} title={warningText.join('\n')}>
+        <button class="badge badge-warning sys-warning" onclick={() => onShowCard?.('system')} title={warningText.join('\n')}>
           <Icon name="alert" />
           {warningText[0]}{#if warnings.length > 1}<span class="more">+{warnings.length - 1}</span>{/if}
+        </button>
+      {/if}
+
+      {#if due.length}
+        <button
+          class="badge badge-warning sys-warning"
+          onclick={() => onShowCard?.('maintenance')}
+          title={`${i18n.t('maint_due_hint')}\n${due.map((s) => s.task.name).join('\n')}`}
+        >
+          <Icon name="brush-cleaning" />
+          <span class="due-name">{due[0].task.name}</span>{#if due.length > 1}<span class="more">+{due.length - 1}</span>{/if}
         </button>
       {/if}
 
@@ -171,6 +185,12 @@
   }
   .sys-warning:hover {
     background: rgba(234, 179, 8, 0.25);
+  }
+  .due-name {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .sys-warning .more {
     opacity: 0.8;
