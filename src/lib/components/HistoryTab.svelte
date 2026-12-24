@@ -82,7 +82,8 @@
   const pageSize = 25;
   /** How many recent jobs feed the charts and the search/filter view. */
   const RECENT_LIMIT = 200;
-  let totalJobsCount = $state(0);
+  // Moonraker's own total keeps counting deleted entries, so it only stands in until the history is read.
+  let totalJobsCount = $derived(printCounts.loaded ? printCounts.jobs : (totals?.total_jobs ?? 0));
 
   // Optional table columns (preview, filename and actions are always shown).
   const columns = new ColumnSet('moonlite_cols_history', [
@@ -141,10 +142,7 @@
     try {
       const totalsRes = await moonraker.request('server.history.totals', {}, { path: '/server/history/totals' });
       const jobTotals: JobTotals | undefined = totalsRes?.job_totals;
-      if (jobTotals) {
-        totals = jobTotals;
-        totalJobsCount = jobTotals.total_jobs;
-      }
+      if (jobTotals) totals = jobTotals;
 
       const start = (currentPage - 1) * pageSize;
       const listRes = await moonraker.request(
@@ -152,10 +150,7 @@
         { limit: pageSize, start },
         { path: '/server/history/list' },
       );
-      if (listRes?.jobs) {
-        jobs = listRes.jobs;
-        if (listRes.count) totalJobsCount = listRes.count;
-      }
+      if (listRes?.jobs) jobs = listRes.jobs;
 
       const recentRes = await moonraker.request(
         'server.history.list',
@@ -330,7 +325,6 @@
       printCounts.forget(job);
       jobs = jobs.filter(j => j.job_id !== jobId);
       allRecentJobs = allRecentJobs.filter(j => j.job_id !== jobId);
-      if (totalJobsCount > 0) totalJobsCount--;
     } catch (e) {
       ui.notify(errorMessage(e), 'error');
     }

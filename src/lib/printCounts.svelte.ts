@@ -38,6 +38,8 @@ class PrintCounts {
   /** filename -> counters. Replaced as a whole on change (raw state, not deeply reactive). */
   counts = $state.raw<Record<string, PrintCount>>({});
   loaded = $state(false);
+  /** Entries in the history, whatever their result. */
+  jobs = $state(0);
   /**
    * uuid of the file -> name it was printed under -> counters. Moonraker keeps the uuid when a file is
    * renamed or moved, while the history keeps the old name.
@@ -63,6 +65,7 @@ class PrintCounts {
 
   constructor() {
     moonraker.onHistoryChanged((event) => {
+      if (event.action === 'added') this.jobs++;
       if (event.action !== 'finished' || !event.job) return;
       this.apply(event.job, 1);
       const models = { ...this.models };
@@ -91,6 +94,7 @@ class PrintCounts {
     this.paces = [];
     this.models = {};
     this.usage = {};
+    this.jobs = 0;
     this.loaded = false;
   }
 
@@ -102,6 +106,7 @@ class PrintCounts {
     const paces: PrintPace[] = [];
     const models: Record<string, number> = {};
     const usage: Record<string, FilamentUse> = {};
+    let total = 0;
     try {
       for (let start = 0; ; start += PAGE_SIZE) {
         const res = await moonraker.request(
@@ -119,13 +124,16 @@ class PrintCounts {
           addUse(usage, job, 1);
           if (paces.length < PACE_JOBS) paces.push(...paceOf(job));
         }
-        if (jobs.length < PAGE_SIZE || start + PAGE_SIZE >= (res?.count ?? 0)) break;
+        total += jobs.length;
+        // `count` in the answer is the size of this page, not of the history.
+        if (jobs.length < PAGE_SIZE) break;
       }
       this.counts = next;
       this.byUuid = byUuid;
       this.paces = paces;
       this.models = models;
       this.usage = usage;
+      this.jobs = total;
       this.loaded = true;
     } catch (e) {
       console.warn('Failed to load print counts', e);
@@ -134,6 +142,7 @@ class PrintCounts {
 
   /** Call after deleting a history entry, so the counters stay in sync without a reload. */
   forget(job: CountedJob) {
+    this.jobs = Math.max(0, this.jobs - 1);
     this.apply(job, -1);
   }
 
