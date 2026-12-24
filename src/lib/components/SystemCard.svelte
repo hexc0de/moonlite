@@ -5,6 +5,8 @@
   import { i18n } from '../i18n.svelte';
   import { storageGet, storageSet } from '../storage';
   import PowerButtons from './PowerButtons.svelte';
+  import { untrack } from 'svelte';
+  import { updates } from '../updates.svelte';
 
   /** detailsOpen: always show versions (Configuration tab), without the expand toggle. */
   let { detailsOpen = false }: { detailsOpen?: boolean } = $props();
@@ -15,6 +17,24 @@
   let expanded = $derived(detailsOpen || expandedPref);
   let sys = $derived(moonraker.system);
   let powerOpen = $state(false);
+  let updatesOpen = $state(false);
+  let canUpdate = $derived(!!moonraker.components?.includes('update_manager'));
+
+  // Versions change rarely: asked once per connection; the update itself reports when it is done.
+  $effect(() => {
+    if (moonraker.connected && canUpdate) untrack(() => updates.load());
+  });
+
+  let updatesText = $derived.by(() => {
+    if (updates.running) return i18n.t('updates_running');
+    const programs = updates.available.filter((i) => !i.system).length;
+    const packages = updates.available.find((i) => i.system)?.count ?? 0;
+    const parts = [
+      programs ? i18n.t('updates_programs', { count: programs }) : '',
+      packages ? i18n.t('updates_packages', { count: packages }) : '',
+    ].filter(Boolean);
+    return parts.join(', ') || i18n.t('updates_current');
+  });
 
   function toggle() {
     expandedPref = !expandedPref;
@@ -144,6 +164,14 @@
     </div>
   {/if}
 
+  {#if canUpdate && updates.loaded}
+    <button class="updates-row" class:fresh={updates.available.length > 0} onclick={() => (updatesOpen = true)}>
+      <span><Icon name="download" /> {i18n.t('updates_title')}</span>
+      <span class="updates-text">{updatesText}</span>
+      <Icon name="chevron-right" />
+    </button>
+  {/if}
+
   {#if expanded}
     <dl class="details">
       {#if sys.info.klipper}<dt>Klipper</dt><dd>{sys.info.klipper}</dd>{/if}
@@ -160,6 +188,12 @@
     </dl>
   {/if}
 </div>
+
+{#if updatesOpen}
+  {#await import('./UpdatesDialog.svelte') then { default: UpdatesDialog }}
+    <UpdatesDialog onclose={() => (updatesOpen = false)} />
+  {/await}
+{/if}
 
 <style>
   .card {
@@ -302,6 +336,34 @@
   }
   .warn {
     color: #facc15;
+  }
+
+  .updates-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 7px 10px;
+    background: #151619;
+    border: 1px solid #282a30;
+    border-radius: 5px;
+    color: #d1d5db;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .updates-row:hover {
+    border-color: #38bdf8;
+  }
+  .updates-text {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    color: #6b7280;
+  }
+  .fresh .updates-text {
+    color: #38bdf8;
   }
 
   .details {

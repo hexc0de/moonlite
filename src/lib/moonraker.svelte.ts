@@ -228,6 +228,13 @@ function isMcuObject(name: string): boolean {
   return name === 'mcu' || name.startsWith('mcu ');
 }
 
+/** A line of a software update (notify_update_response). */
+export interface UpdateEvent {
+  application?: string;
+  message?: string;
+  complete?: boolean;
+}
+
 /** JSON-RPC error returned by Moonraker/Klipper (as opposed to a local transport error). */
 export class RpcError extends Error {
   code: number;
@@ -397,6 +404,7 @@ class MoonrakerClient {
 
   private gcodeListeners = new Set<(text: string) => void>();
   private historyListeners = new Set<(event: { action: string; job?: any }) => void>();
+  private updateListeners = new Set<(event: UpdateEvent | null) => void>();
   /** systemd unit of Klipper; differs on hosts with several printers. */
   private klipperService = 'klipper';
 
@@ -421,6 +429,12 @@ class MoonrakerClient {
   onHistoryChanged(fn: (event: { action: string; job?: any }) => void): () => void {
     this.historyListeners.add(fn);
     return () => this.historyListeners.delete(fn);
+  }
+
+  /** Output of a running software update; null = the versions were checked anew. Returns an unsubscribe function. */
+  onUpdateEvent(fn: (event: UpdateEvent | null) => void): () => void {
+    this.updateListeners.add(fn);
+    return () => this.updateListeners.delete(fn);
   }
 
   /** Every console answer of Klipper (may hold several lines); returns an unsubscribe function. */
@@ -793,6 +807,14 @@ class MoonrakerClient {
         if (event) this.historyListeners.forEach((fn) => fn(event));
         break;
       }
+      case 'notify_update_response': {
+        const [event] = msg.params ?? [];
+        if (event) this.updateListeners.forEach((fn) => fn(event));
+        break;
+      }
+      case 'notify_update_refreshed':
+        this.updateListeners.forEach((fn) => fn(null));
+        break;
       case 'notify_filelist_changed':
         if (this.filesTimer) clearTimeout(this.filesTimer);
         this.filesTimer = setTimeout(() => {
@@ -1295,6 +1317,20 @@ class MoonrakerClient {
   async shutdownHost() {
     if (this.refusedForPrint()) return false;
     return this.action('Shut down the host', 'machine.shutdown', {}, { dropsConnection: true });
+  }
+
+  /** Updates one item of Moonraker's update manager; answers when it is done. */
+  async updateSoftware(name: string) {
+    if (this.refusedForPrint()) return false;
+    const own = ['klipper', 'moonraker', 'system'].includes(name);
+    const params = own ? {} : { name };
+    return this.action(`Update ${name}`, `machine.update.${own ? name : 'client'}`, params, { timeoutMs: 0, dropsConnection: true });
+  }
+
+  /** Back to the version before the last update. */
+  async rollBackSoftware(name: string) {
+    if (this.refusedForPrint()) return false;
+    return this.action(`Roll back ${name}`, 'machine.update.rollback', { name }, { timeoutMs: 0, dropsConnection: true });
   }
 
   /** Takes the M117 text off the page and the printer's display. */

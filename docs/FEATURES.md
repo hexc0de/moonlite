@@ -147,6 +147,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 ### 2.12. Restart and power (`src/lib/components/KlippyBanner.svelte`, `PowerButtons.svelte`)
 * While Klipper is not ready a banner above every tab says why and offers **Restart Klipper** (`FIRMWARE_RESTART`), e.g. after an emergency stop. When the Klipper process itself is not running for a while, the button restarts its service.
 * The power button of the System card opens **Restart Klipper**, **Reboot the computer** and **Shut down**. Each asks first, and all are refused while a job is printing or paused. A shutdown with a hot nozzle warns to let it cool down before cutting the power.
+* **Updates** (`UpdatesDialog.svelte`, `src/lib/updates.svelte.ts`): the System card says how many programs and system packages Moonraker's update manager could update. The dialog lists the versions and what is new, updates one item at a time after a confirmation and shows the output. **Go back** returns a program to the version before its last update. Everything is refused while a job is printing or paused. A repository with local changes is only reported, not touched.
 * Once Klipper has stopped, a job that was printing counts as lost, so it no longer blocks the restart.
 
 ### 2.13. Tab title and sounds (`src/lib/printAlerts.svelte.ts`)

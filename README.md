@@ -47,6 +47,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with search, Save and Save & `FIRMWARE_RESTART`. It shows the changed lines before saving and keeps copies to go back to. Also a panel to download the log files.
 * **Multilingual (i18n)**: English (EN), Русский (RU), Polski (PL), and strict classical Biełaruskaja Łacinka (BE) with an SVG globe selector.
 * **Several Printers**: A printer switcher in the header with the live state of every printer (printing %, idle, offline). The list is stored in the Moonraker database of the printer that serves the page, so an address is entered once and shows up in every browser; `?printer=<id>` in the URL pins a tab or a bookmark to one printer.
+* **Updates**: See what is new in Klipper, Moonraker and other programs, update them one by one and go back when an update went wrong.
 * **Safety Lock & Emergency Stop**: Emergency stop (`M112`) in the header acts on the first click, without a confirmation dialog. Afterwards a banner offers the restart of Klipper; the System card can also reboot or shut down the computer of the printer.
 
 ---
