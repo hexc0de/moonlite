@@ -356,6 +356,8 @@ class MoonrakerClient {
   system = $state<SystemState>({ info: {}, mcus: [] });
   /** Moonraker components (server.info), e.g. 'spoolman'; null until known. */
   components = $state<string[] | null>(null);
+  /** Moonraker knows an enabled webcam; null until known. */
+  hasCamera = $state<boolean | null>(null);
 
   logs = $state<LogMessage[]>([]);
   tempHistory = $state<TempPoint[]>([]);
@@ -468,6 +470,7 @@ class MoonrakerClient {
     this.excludeObject = emptyExcludeObject();
     this.system = { info: {}, mcus: [] };
     this.components = null;
+    this.hasCamera = null;
     this.logs = [];
     this.tempHistory = [];
     this.printerName = '';
@@ -755,6 +758,9 @@ class MoonrakerClient {
       case 'notify_spoolman_status_changed':
         this.fetchSpoolmanData();
         break;
+      case 'notify_webcams_changed':
+        this.applyWebcams(msg.params?.[0]?.webcams);
+        break;
       case 'notify_history_changed': {
         const [event] = msg.params ?? [];
         if (event) this.historyListeners.forEach((fn) => fn(event));
@@ -866,8 +872,9 @@ class MoonrakerClient {
       this.call('machine.proc_stats'),
       this.call('machine.system_info'),
       this.call('server.info'),
+      this.call('server.webcams.list'),
     ]);
-    const [stats, sys, server] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+    const [stats, sys, server, cams] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
     if (stats) {
       this.applyProcStats(stats);
       if (typeof stats.system_uptime === 'number') this.system.bootTime = Date.now() / 1000 - stats.system_uptime;
@@ -882,7 +889,13 @@ class MoonrakerClient {
     }
     if (server?.moonraker_version) this.system.info.moonraker = server.moonraker_version;
     if (Array.isArray(server?.components)) this.components = server.components;
+    this.applyWebcams(cams?.webcams);
     this.refreshDisk();
+  }
+
+  /** Without a list (a Moonraker too old for the request) a camera cannot be ruled out. */
+  private applyWebcams(list: unknown) {
+    this.hasCamera = Array.isArray(list) ? list.some((cam) => cam?.enabled !== false) : true;
   }
 
   private applyProcStats(stats: Record<string, any>) {

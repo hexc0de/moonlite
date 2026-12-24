@@ -23,7 +23,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 ## ✨ Features at a Glance
 
 * **Customizable Dashboard**: 4, 3, 2 or 1 columns by available width. **Customize dashboard** (Settings) lets you drag cards between columns and hide them, separately for every column count; a click on a card header collapses it. Layouts are stored on the printer and shared by every browser.
-* **Built-in Plugins**: Camera, Spoolman, System, History, Bed Mesh and Calibration can be switched off in Settings; a disabled plugin is never downloaded, and Spoolman hides itself on printers without the Moonraker `spoolman` component.
+* **Built-in Plugins**: Camera, Spoolman, System, History, Bed Mesh and Calibration can be switched off in Settings; a disabled plugin is never downloaded, and the Spoolman and camera cards hide themselves on printers without the Moonraker `spoolman` component or a webcam.
 * **Dynamic Standby Mode**: When printer is idle, automatically displays the **5 newest uploaded G-code files** with full slicer metadata, filament usage, and instant 1-click print buttons.
 * **Active Print Monitor**: Centered 3D model render thumbnail, circular progress, layer progress, ETA, speeds, and extrusion flow.
 * **Cancel a Single Part**: A map of the bed shows the labelled parts of the running print; click the one that came loose and the others keep printing (`EXCLUDE_OBJECT`).

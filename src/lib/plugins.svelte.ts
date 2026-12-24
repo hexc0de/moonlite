@@ -11,7 +11,9 @@ import MiscCard from './components/MiscCard.svelte';
 import MacrosCard from './components/MacrosCard.svelte';
 import ConsoleCard from './components/ConsoleCard.svelte';
 import { moonraker } from './moonraker.svelte';
+import { printers } from './printers.svelte';
 import { settings, type ColumnCount } from './settings.svelte';
+import { storageGet } from './storage';
 
 type AnyComponent = Component<any>;
 type Loader = () => Promise<{ default: AnyComponent }>;
@@ -24,6 +26,8 @@ export interface PluginDef {
   icon: IconName;
   /** Moonraker component the plugin needs (server.info → components). */
   requires?: string;
+  /** Any other condition the printer has to meet. */
+  available?: () => boolean;
 }
 
 export interface WidgetDef {
@@ -39,7 +43,14 @@ export interface WidgetDef {
 export type PluginTabId = 'history' | 'bedmesh' | 'calibration';
 
 export const PLUGINS: PluginDef[] = [
-  { id: 'camera', title: 'plugin_camera', description: 'plugin_camera_desc', icon: 'camera' },
+  {
+    id: 'camera',
+    title: 'plugin_camera',
+    description: 'plugin_camera_desc',
+    icon: 'camera',
+    // An address typed into the card counts too: that camera may be unknown to Moonraker.
+    available: () => !!moonraker.hasCamera || storageGet(printers.cameraKey()) !== null,
+  },
   { id: 'spoolman', title: 'spoolman_title', description: 'plugin_spoolman_desc', icon: 'spool', requires: 'spoolman' },
   { id: 'system', title: 'system_title', description: 'plugin_system_desc', icon: 'cpu' },
   { id: 'history', title: 'nav_history', description: 'plugin_history_desc', icon: 'history' },
@@ -128,8 +139,9 @@ class PluginState {
 
   /** false when the printer lacks what the plugin needs (unknown counts as missing). */
   available(id: string): boolean {
-    const req = PLUGINS.find((p) => p.id === id)?.requires;
-    return !req || (moonraker.components?.includes(req) ?? false);
+    const def = PLUGINS.find((p) => p.id === id);
+    if (def?.requires && !moonraker.components?.includes(def.requires)) return false;
+    return def?.available?.() ?? true;
   }
 
   active(id: string): boolean {

@@ -17,7 +17,7 @@ The dashboard uses 4, 3, 2 or 1 columns depending on the width of the content ar
 
 | Plugin | Brings | Needs |
 | :--- | :--- | :--- |
-| Camera | Camera card | — |
+| Camera | Camera card | An enabled webcam in Moonraker (added in Mainsail/Fluidd or as `[webcam]` in `moonraker.conf`), or an address saved in the card earlier |
 | Spoolman | Spoolman card | Moonraker `spoolman` component |
 | System | System card, header warnings, versions pane in Configuration | — |
 | History | History tab | — |
@@ -88,7 +88,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 ### 2.4. JogCard (`src/lib/components/JogCard.svelte`)
 * Toolhead coordinate readout (X, Y, Z).
 * Jog rows: X/Y `±1`, `±10`, `±100 mm`; Z `±0.1`, `±1`, `±25 mm`.
-* Homing buttons: `ALL (G28)`, `X`, `Y`, `Z`, `Z-TILT`, `M84 (Motors Off)`.
+* Homing buttons: `ALL (G28)`, `X`, `Y`, `Z`, `Z-TILT` (only with a `[z_tilt]` section in the config), `M84 (Motors Off)`.
 * Live Babystepping (Z-Offset): `±0.005`, `±0.01`, `±0.025`, `±0.05 mm`, with the current offset next to the title.
 * **Save** adds the current offset to the config (`Z_OFFSET_APPLY_PROBE`, or `Z_OFFSET_APPLY_ENDSTOP` when Z homes on a physical endstop). It works during a print, so an offset found on the first layer is kept even if the end macro resets it; writing it to `printer.cfg` waits until the print is over (see below).
 * Speed factor slider (20% – 250%, applied on release).
