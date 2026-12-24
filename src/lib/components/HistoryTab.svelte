@@ -6,6 +6,9 @@
   import { confirmAndPrint } from '../printStart';
   import { ui, errorMessage } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
+  import { plugins } from '../plugins.svelte';
+  import { jobCost, loadPrices, type Prices } from '../filamentUse';
+  import FilamentUsage from './FilamentUsage.svelte';
   import { ColumnSet } from '../columns.svelte';
   import ColumnPicker from './ColumnPicker.svelte';
   import MaterialTag from './MaterialTag.svelte';
@@ -30,6 +33,7 @@
     estimated_time?: number;
     layer_height?: number;
     layer_count?: number;
+    filament_total?: number;
     filament_weight_total?: number;
     thumbnails?: HistoryThumbnail[];
   }
@@ -90,6 +94,7 @@
     { id: 'est', label: 'col_est_time', visible: false },
     { id: 'actual', label: 'col_print_time' },
     { id: 'filament', label: 'col_filament' },
+    { id: 'cost', label: 'col_cost' },
     { id: 'slicer', label: 'col_slicer', visible: false },
   ]);
 
@@ -187,6 +192,22 @@
     return list;
   });
 
+  let prices = $state.raw<Prices | null>(null);
+
+  // Without prices in Spoolman there is no cost to show.
+  $effect(() => {
+    if (!moonraker.connected || !plugins.enabled('spoolman') || !moonraker.components?.includes('spoolman')) return;
+    loadPrices().then(
+      (p) => (prices = p),
+      (e) => console.warn('No spool prices', e),
+    );
+  });
+
+  function costText(job: HistoryJob): string {
+    const cost = prices ? jobCost(job, prices) : undefined;
+    return cost === undefined ? '—' : `${cost.toFixed(2)} ${prices!.currency}`.trim();
+  }
+
   /** Photos that did not load, e.g. deleted from the printer. */
   const missingPhotos = new SvelteSet<string>();
   let openPhoto = $state<string | null>(null);
@@ -208,7 +229,10 @@
   );
   /** Printers without such a plugin get no empty column. */
   let showPhotos = $derived(columns.has('photo') && photos.length > 0);
-  let colspan = $derived(3 + columns.count - (columns.has('photo') && !showPhotos ? 1 : 0));
+  let showCost = $derived(columns.has('cost') && prices !== null);
+  let colspan = $derived(
+    3 + columns.count - (columns.has('photo') && !showPhotos ? 1 : 0) - (columns.has('cost') && !showCost ? 1 : 0),
+  );
 
   // Calculate Status Counts & Donut Values from all recent jobs
   let statusBreakdown = $derived.by(() => {
@@ -491,6 +515,8 @@
     </div>
   </div>
 
+  <FilamentUsage {prices} />
+
   <!-- BOTTOM SECTION: MAISAIL-STYLE PRINT HISTORY TABLE -->
   <div class="history-table-card">
     <div class="table-header">
@@ -558,6 +584,7 @@
             {#if columns.has('est')}<th class="th-est">{i18n.t('col_est_time')}</th>{/if}
             {#if columns.has('actual')}<th class="th-actual">{i18n.t('col_print_time')}</th>{/if}
             {#if columns.has('filament')}<th class="th-filament">{i18n.t('col_filament')}</th>{/if}
+            {#if showCost}<th>{i18n.t('col_cost')}</th>{/if}
             {#if columns.has('slicer')}<th class="th-slicer">{i18n.t('col_slicer')}</th>{/if}
             <th class="th-actions text-right">{i18n.t('col_actions')}</th>
           </tr>
@@ -678,6 +705,8 @@
                   {/if}
                 </td>
                 {/if}
+
+                {#if showCost}<td class="font-mono">{costText(job)}</td>{/if}
 
                 <!-- 8. Slicer Tag -->
                 {#if columns.has('slicer')}

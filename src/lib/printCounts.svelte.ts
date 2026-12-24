@@ -1,5 +1,7 @@
-// What Moonraker's job history says: how many times each G-code file was printed and when last, and
-// what the last prints tell about time and the printer model in the files. The job records are dropped after counting.
+// What Moonraker's job history says: how many times each G-code file was printed and when last, how
+// much filament went, and what the last prints tell about time and the printer model in the files.
+// The job records are dropped after counting.
+import { addUse, type FilamentUse, type UsedFilamentJob } from './filamentUse';
 import { moonraker } from './moonraker.svelte';
 
 export interface PrintCount {
@@ -25,13 +27,11 @@ const PACE_JOBS = 30;
 const PACE_MIN_JOBS = 5;
 const NEVER: PrintCount = { completed: 0, failed: 0, last: 0 };
 
-interface CountedJob {
+interface CountedJob extends UsedFilamentJob {
   filename?: string;
-  status?: string;
-  start_time?: number;
   print_duration?: number;
   total_duration?: number;
-  metadata?: { estimated_time?: number; printer_model?: string; uuid?: string };
+  metadata?: UsedFilamentJob['metadata'] & { estimated_time?: number; printer_model?: string; uuid?: string };
 }
 
 class PrintCounts {
@@ -52,6 +52,9 @@ class PrintCounts {
     const factor = median(this.paces.map((p) => p.factor));
     return { factor: Math.min(2, Math.max(0.5, factor)), prep: median(this.paces.map((p) => p.prep)) };
   });
+
+  /** Filament by month, material and spool. */
+  usage = $state.raw<Record<string, FilamentUse>>({});
 
   /** Finished prints per printer model the files were sliced for. */
   models = $state.raw<Record<string, number>>({});
@@ -87,6 +90,7 @@ class PrintCounts {
     this.byUuid = {};
     this.paces = [];
     this.models = {};
+    this.usage = {};
     this.loaded = false;
   }
 
@@ -97,6 +101,7 @@ class PrintCounts {
     const byUuid: Record<string, Record<string, PrintCount>> = {};
     const paces: PrintPace[] = [];
     const models: Record<string, number> = {};
+    const usage: Record<string, FilamentUse> = {};
     try {
       for (let start = 0; ; start += PAGE_SIZE) {
         const res = await moonraker.request(
@@ -111,6 +116,7 @@ class PrintCounts {
           const uuid = job.metadata?.uuid;
           if (uuid) add((byUuid[uuid] ??= {}), job, 1);
           addModel(models, job);
+          addUse(usage, job, 1);
           if (paces.length < PACE_JOBS) paces.push(...paceOf(job));
         }
         if (jobs.length < PAGE_SIZE || start + PAGE_SIZE >= (res?.count ?? 0)) break;
@@ -119,6 +125,7 @@ class PrintCounts {
       this.byUuid = byUuid;
       this.paces = paces;
       this.models = models;
+      this.usage = usage;
       this.loaded = true;
     } catch (e) {
       console.warn('Failed to load print counts', e);
@@ -135,6 +142,9 @@ class PrintCounts {
     const next = { ...this.counts };
     add(next, job, delta);
     this.counts = next;
+    const usage = { ...this.usage };
+    addUse(usage, job, delta);
+    this.usage = usage;
     const uuid = job.metadata?.uuid;
     if (uuid) {
       const names = { ...this.byUuid[uuid] };

@@ -167,6 +167,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Pure SVG vector donut displaying percentage of successful jobs vs cancelled/error jobs.
 * **Daily Activity Bar Chart**:
   - Interactive histogram of recent days with toggle between `Filament (m)` and `Print Time (h)`.
+* **Filament by month** (`FilamentUsage.svelte`, `src/lib/filamentUse.ts`): weight per month and material over the whole history; a cancelled print counts what it used. When spools have a price in Spoolman, the months and a table column show the cost. `≥` means that some of the filament has no price or no known spool.
 * **Searchable & Paginated Table**:
   - Filters: `All`, `Completed`, `Cancelled` (over the last 200 jobs).
   - Search: Real-time search across filenames, slicers, and filaments (over the last 200 jobs).

@@ -195,10 +195,13 @@ export interface SpoolData {
     manufacturer?: string;
     color_hex?: string;
     weight?: number;
+    /** Price of a full spool; a price of the spool itself comes first. */
+    price?: number;
     settings_extruder_temp?: number;
     settings_bed_temp?: number;
   };
   remaining_weight?: number;
+  price?: number;
   /** Gross weight: filament plus the empty spool (Spoolman 1.x). Spoolman 0.x has no net_weight and reports the net weight here. */
   initial_weight?: number;
   /** Net filament weight of a new spool (Spoolman 1.x). */
@@ -1401,11 +1404,22 @@ class MoonrakerClient {
     return res?.response ?? res?.result ?? res;
   }
 
-  /** All spools that are not archived. Throws when Spoolman cannot be reached. */
-  async fetchSpools(): Promise<SpoolData[]> {
-    const list = await this.spoolmanGet('/v1/spool');
+  /** All spools, archived ones only on request. Throws when Spoolman cannot be reached. */
+  async fetchSpools(archived = false): Promise<SpoolData[]> {
+    const list = await this.spoolmanGet(`/v1/spool${archived ? '?allow_archived=true' : ''}`);
     if (!Array.isArray(list)) throw new Error('Spoolman: unexpected answer');
     return list;
+  }
+
+  /** Currency set in Spoolman; '' when it does not tell. The settings look different from version to version. */
+  async fetchCurrency(): Promise<string> {
+    try {
+      const res = await this.spoolmanGet('/v1/setting');
+      if (typeof res?.currency_symbol === 'string') return res.currency_symbol;
+      return String(JSON.parse(res?.currency?.value ?? '""'));
+    } catch {
+      return '';
+    }
   }
 
   /** Moonraker books used filament on the active spool; null = on none. It answers with notify_active_spool_set. */

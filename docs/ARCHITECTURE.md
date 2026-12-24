@@ -30,7 +30,7 @@
   - The camera is **off** by default.
   - When on: **Snapshot** mode refreshes one JPEG every 2 seconds; **Live stream** shows the MJPEG stream.
 * **Light Bundle**:
-  - The JS loaded at start is **~105 kB gzipped**; plugin cards, plugin tabs and the Configuration tab are separate chunks loaded on demand.
+  - The JS loaded at start is **~112 kB gzipped**; plugin cards, plugin tabs and the Configuration tab are separate chunks loaded on demand.
 
 ---
 
@@ -95,11 +95,11 @@ flowchart TD
 
 ## 5. Performance Notes
 
-The JS bundle size is measured by `npm run build` (~105 kB gzipped at start, plugins on demand). The figures below are
+The JS bundle size is measured by `npm run build` (~112 kB gzipped at start, plugins on demand). The figures below are
 approximate observations from the author's setup (OrcaSlicer on macOS, Sovol SV06 ACE),
 not a reproducible benchmark — measure on your own machine before relying on them.
 
 | Metric | Mainsail / Fluidd | Moonlite |
 | :--- | :--- | :--- |
-| **JS bundle (gzip)** | ~2.5 MB | **~105 kB** |
+| **JS bundle (gzip)** | ~2.5 MB | **~112 kB** |
 | **RAM after a 3-hour print (WebKit)** | several GB | tens of MB |

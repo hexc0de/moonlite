@@ -16,7 +16,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 
 * **Leak-Resistant Visuals**: Native HTML5 Canvas for temperature curves (bounded 60-sample buffer) and plain SVG for the status donut and activity charts. No Chart.js, no ApexCharts, no D3.js.
 * **On-Demand Camera**: The camera is off by default. When turned on it either refreshes a JPEG snapshot every 2 seconds or shows the live MJPEG stream.
-* **Tiny Footprint**: The JS loaded at start is **~105 kB gzipped**; plugins (camera, Spoolman, system, maintenance, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
+* **Tiny Footprint**: The JS loaded at start is **~112 kB gzipped**; plugins (camera, Spoolman, system, maintenance, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
 
 ---
 
@@ -33,7 +33,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures. Pick the active spool from the list; before a print Moonlite warns when it holds too little filament or another material.
 * **Tab Title & Sounds**: Print progress and time left in the browser tab title, and a short sound when a print ends, pauses or fails.
 * **Maintenance Reminders**: Jobs like lubricating the rails, counted in print hours, with a reminder in the header when one is due.
-* **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, searchable table, photos of the finished parts (taken by HelixScreen), and 1-click reprint/delete.
+* **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, filament by month and material with its cost (prices from Spoolman), searchable table, photos of the finished parts (taken by HelixScreen), and 1-click reprint/delete.
 * **Calibration**: Bed screws drawn on a bed map with the turns they need, PID tuning for every heater, and input shaper tests with a comparison table.
 * **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, live acceleration and speed limits, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
 * **Flow & Pressure Advance**: Flow rate (`M221`) slider with ±1% steps and live pressure advance / smooth time editing (`SET_PRESSURE_ADVANCE`), usable while printing.
