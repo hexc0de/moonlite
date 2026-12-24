@@ -88,6 +88,12 @@ export interface PrintObject {
   polygon?: [number, number][];
 }
 
+/** Variables of the SET_PRINT_STATS_INFO macro in mainsail.cfg: the pause waiting for a layer. */
+export interface LayerPause {
+  next: { enable: boolean; call: string };
+  at: { enable: boolean; layer: number; call: string };
+}
+
 export interface ExcludeObjectState {
   objects: PrintObject[];
   excluded_objects: string[];
@@ -241,6 +247,8 @@ const RPC_TIMEOUT_MS = 10_000;
 const CONNECT_TIMEOUT_MS = 8_000;
 const RECONNECT_MIN_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
+/** mainsail.cfg overrides this command to count layers and pause at the chosen one. */
+const LAYER_PAUSE_OBJECT = 'gcode_macro SET_PRINT_STATS_INFO';
 const KLIPPY_RETRY_MS = 5_000;
 const TEMP_SAMPLE_MS = 2_000;
 const TEMP_HISTORY_POINTS = 60;
@@ -354,6 +362,8 @@ class MoonrakerClient {
   excludeObject = $state.raw<ExcludeObjectState>(emptyExcludeObject());
 
   system = $state<SystemState>({ info: {}, mcus: [] });
+  /** null = the printer has no macros to pause at a layer. */
+  layerPause = $state<LayerPause | null>(null);
   /** Moonraker components (server.info), e.g. 'spoolman'; null until known. */
   components = $state<string[] | null>(null);
   /** Moonraker knows an enabled webcam; null until known. */
@@ -659,6 +669,7 @@ class MoonrakerClient {
       this.pendingConfig = {};
       this.state.print = emptyPrint();
       this.excludeObject = emptyExcludeObject();
+      this.layerPause = null;
       this.state.sensors = {};
       this.state.misc = {};
       this.state.motion = { live_extruder_velocity: 0 };
@@ -698,6 +709,7 @@ class MoonrakerClient {
     // Only the extruder speed: live_position would push an update on every poll.
     if (has.has('motion_report')) objects.motion_report = ['live_extruder_velocity'];
     // `settings` never changes while Klipper runs, so it only comes with the first answer.
+    if (has.has(LAYER_PAUSE_OBJECT)) objects[LAYER_PAUSE_OBJECT] = ['pause_next_layer', 'pause_at_layer'];
     if (has.has('configfile')) objects.configfile = ['settings', 'save_config_pending_items'];
     for (const n of available) {
       if (isMcuObject(n)) objects[n] = ['mcu_version', 'mcu_constants', 'last_stats'];
@@ -824,6 +836,13 @@ class MoonrakerClient {
     if (update.configfile?.settings) this.config = update.configfile.settings;
     if (update.configfile?.save_config_pending_items) this.pendingConfig = update.configfile.save_config_pending_items;
     if (update.exclude_object) this.excludeObject = { ...this.excludeObject, ...update.exclude_object };
+
+    const lp = update[LAYER_PAUSE_OBJECT];
+    if (lp?.pause_at_layer || lp?.pause_next_layer) {
+      const at = lp.pause_at_layer ?? this.layerPause?.at;
+      const next = lp.pause_next_layer ?? this.layerPause?.next;
+      if (at && next) this.layerPause = { at, next };
+    }
 
     // Dynamic temperature sensors
     for (const [key, val] of Object.entries(update)) {

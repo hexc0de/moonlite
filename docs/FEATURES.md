@@ -61,6 +61,7 @@ Adapts dynamically based on Klipper's print state:
   - Header actions:
     - `⏸ Pause` when printing.
     - `▶️ Resume` and `⏹ Cancel Print` when paused.
+* **Pause at a layer** (`LayerPause.svelte`): stops before a chosen layer or at the next one, to insert a nut or change the colour; with an `M600` macro it can start a filament change instead. It uses `SET_PAUSE_AT_LAYER` / `SET_PAUSE_NEXT_LAYER` of `mainsail.cfg` (hidden on printers without them), so it works with the page closed. A pause left over from the last print is also shown while idle, where it can be removed.
 * **Complete / Cancelled Mode**:
   - Displays 🧹 **Clear (Reset)** button: sends `SDCARD_RESET_FILE` to Klipper to return the interface to Standby mode.
   - Displays 🖨️ **Reprint** button: starts the same file again with one click.

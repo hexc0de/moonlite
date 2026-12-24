@@ -27,6 +27,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Dynamic Standby Mode**: When printer is idle, automatically displays the **5 newest uploaded G-code files** with full slicer metadata, filament usage, and instant 1-click print buttons.
 * **Active Print Monitor**: Centered 3D model render thumbnail, circular progress, layer progress, ETA, speeds, and extrusion flow.
 * **Cancel a Single Part**: A map of the bed shows the labelled parts of the running print; click the one that came loose and the others keep printing (`EXCLUDE_OBJECT`).
+* **Pause at a Layer**: Stop before a chosen layer to insert a nut or a magnet, or start a filament change there.
 * **Completed Print Actions**: Mainsail-style 🧹 **Clear (Reset)** button (`SDCARD_RESET_FILE`) and 🖨️ **Reprint** button.
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures. Pick the active spool from the list; before a print Moonlite warns when it holds too little filament or another material.
 * **Tab Title & Sounds**: Print progress and time left in the browser tab title, and a short sound when a print ends, pauses or fails.

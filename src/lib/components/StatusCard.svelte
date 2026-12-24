@@ -9,6 +9,7 @@
   import { printPercent, remainingSeconds } from '../printTime';
   import ThumbPreview from './ThumbPreview.svelte';
   import PartsMap from './PartsMap.svelte';
+  import LayerPause from './LayerPause.svelte';
 
   interface RecentFile {
     filename: string;
@@ -244,6 +245,9 @@
     </div>
   </div>
 
+  <!-- Also while idle: a pause left over from the last print would stop the next one. -->
+  {#if isIdle}<LayerPause {currentLayer} {totalLayers} />{/if}
+
   {#if isIdle}
     <!-- MAINSAIL STANDBY MODE: 4-5 RECENT G-CODE FILES FOR INSTANT PRINT -->
     <div class="recent-files-container">
@@ -348,6 +352,8 @@
     <div class="progress-bar-container">
       <div class="progress-fill" style="width: {progressPct}%"></div>
     </div>
+
+    <LayerPause {currentLayer} {totalLayers} />
 
     <!-- With a single part, cancelling it is the same as cancelling the print. -->
     {#if moonraker.isPrintActive && moonraker.excludeObject.objects.length > 1}
