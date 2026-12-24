@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import LogFiles from './LogFiles.svelte';
   import { plugins, loadWidget, widget } from '../plugins.svelte';
   import { untrack } from 'svelte';
   import { moonraker } from '../moonraker.svelte';
@@ -139,25 +140,28 @@
 </script>
 
 <div class="config-view">
-  <!-- Sidebar with Config Files List -->
-  <div class="sidebar">
-    <div class="sidebar-header">
-      <span>{i18n.t('config_files')}</span>
-      <button class="btn-refresh" onclick={loadFileList} title={i18n.t('refresh')}><Icon name="refresh" /></button>
-    </div>
+  <div class="side">
+    <!-- Sidebar with Config Files List -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span>{i18n.t('config_files')}</span>
+        <button class="btn-refresh" onclick={loadFileList} title={i18n.t('refresh')}><Icon name="refresh" /></button>
+      </div>
 
-    <div class="file-list">
-      {#each configFiles as f (f.path)}
-        <button 
-          class="file-item" 
-          class:active={selectedFile === f.path}
-          onclick={() => loadFileContent(f.path)}
-        >
-          <span class="file-icon"><Icon name="file" /></span>
-          <span class="file-name">{f.path}</span>
-        </button>
-      {/each}
+      <div class="file-list">
+        {#each configFiles as f (f.path)}
+          <button 
+            class="file-item" 
+            class:active={selectedFile === f.path}
+            onclick={() => loadFileContent(f.path)}
+          >
+            <span class="file-icon"><Icon name="file" /></span>
+            <span class="file-name">{f.path}</span>
+          </button>
+        {/each}
+      </div>
     </div>
+    <LogFiles />
   </div>
 
   <!-- Editor Window -->
@@ -223,15 +227,23 @@
     width: 100%;
   }
 
-  .sidebar {
+  .side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
     width: 280px;
+  }
+
+  .sidebar {
+    flex: 1;
+    min-height: 0;
     background: #18191c;
     border: 1px solid #282a30;
     border-radius: 8px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    flex-shrink: 0;
   }
 
   .sidebar-header {
@@ -320,8 +332,11 @@
       flex-direction: column;
       height: auto;
     }
-    .sidebar {
+    .side {
       width: auto;
+    }
+    .sidebar {
+      flex: none;
       max-height: 220px;
     }
     .editor-pane {

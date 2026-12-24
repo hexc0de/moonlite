@@ -184,6 +184,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Editor for printer configuration files (`printer.cfg`, macros, etc.).
 * **Save**, and **Save & Restart** (`FIRMWARE_RESTART`, refused while printing or paused).
 * Warns before discarding unsaved changes (switching files, switching tabs, closing the page).
+* **Logs** (`LogFiles.svelte`): a panel under the file list to download the printer's log files. `klippy.log` and `moonraker.log` come first, rotated older ones open on request.
 
 ---
 

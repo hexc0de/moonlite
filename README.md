@@ -39,7 +39,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **G-code Console**: Real-time terminal with command history.
 * **Drag & Drop Upload**: Drop G-code files anywhere on the page; progress and cancel included.
 * **Bed Mesh Heatmap**: 2D bed mesh heatmap with profile switching and 1-click calibration.
-* **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with Save and Save & `FIRMWARE_RESTART`.
+* **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with Save and Save & `FIRMWARE_RESTART`, plus a panel to download the log files.
 * **Multilingual (i18n)**: English (EN), Русский (RU), Polski (PL), and strict classical Biełaruskaja Łacinka (BE) with an SVG globe selector.
 * **Several Printers**: A printer switcher in the header with the live state of every printer (printing %, idle, offline). The list is stored in the Moonraker database of the printer that serves the page, so an address is entered once and shows up in every browser; `?printer=<id>` in the URL pins a tab or a bookmark to one printer.
 * **Safety Lock & Emergency Stop**: Emergency stop (`M112`) in the header acts on the first click, without a confirmation dialog.

@@ -262,6 +262,12 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ConfigTab
     config_files: 'Configuration Files',
+    logs_title: 'Logs',
+    logs_loading: 'Reading the list…',
+    logs_empty: 'No log files',
+    logs_show_old: 'Older logs ({count})',
+    logs_hide_old: 'Hide older logs',
+    log_download: 'Download {name}',
     save_config: 'Save',
     save_and_restart: 'Save & Restart',
     unsaved: 'Unsaved',
@@ -731,6 +737,12 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ConfigTab
     config_files: 'Конфигурационные файлы',
+    logs_title: 'Логи',
+    logs_loading: 'Читаю список…',
+    logs_empty: 'Логов нет',
+    logs_show_old: 'Старые логи ({count})',
+    logs_hide_old: 'Скрыть старые логи',
+    log_download: 'Скачать {name}',
     save_config: 'Сохранить',
     save_and_restart: 'Сохранить и Перезагрузить',
     unsaved: 'Не сохранено',
@@ -1200,6 +1212,12 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ConfigTab
     config_files: 'Pliki konfiguracyjne',
+    logs_title: 'Logi',
+    logs_loading: 'Wczytuję listę…',
+    logs_empty: 'Brak logów',
+    logs_show_old: 'Starsze logi ({count})',
+    logs_hide_old: 'Ukryj starsze logi',
+    log_download: 'Pobierz {name}',
     save_config: 'Zapisz',
     save_and_restart: 'Zapisz i Uruchom ponownie',
     unsaved: 'Niezapisane',
@@ -1669,6 +1687,12 @@ const dictionaries: Record<Locale, Record<string, string>> = {
 
     // ConfigTab
     config_files: 'Kanfihuracyjnyja fajły',
+    logs_title: 'Łohi',
+    logs_loading: 'Čytaju śpis…',
+    logs_empty: 'Łohaŭ niama',
+    logs_show_old: 'Staryja łohi ({count})',
+    logs_hide_old: 'Schavać staryja łohi',
+    log_download: 'Spampavać {name}',
     save_config: 'Zachavać',
     save_and_restart: 'Zachavać i pierazapuścić',
     unsaved: 'Niezachavana',
