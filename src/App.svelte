@@ -8,6 +8,7 @@
   import { moonraker } from './lib/moonraker.svelte';
   import { printers, LOCAL_ID } from './lib/printers.svelte';
   import { plugins, loadTab } from './lib/plugins.svelte';
+  import PendingConfigBanner from './lib/components/PendingConfigBanner.svelte';
   import Dialogs from './lib/components/Dialogs.svelte';
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
@@ -158,6 +159,7 @@
         <Icon name="alert" /> Klippy: {moonraker.state.klippy}{moonraker.state.klippyMessage ? ` — ${moonraker.state.klippyMessage}` : ''}
       </div>
     {/if}
+    <PendingConfigBanner />
 
     <main class="page-content">
       <!-- Recreated on a printer switch: no file list, editor or mesh of one printer survives into another. -->

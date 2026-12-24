@@ -58,6 +58,8 @@ export interface PrinterState {
   };
   gcode_move: {
     gcode_position: [number, number, number, number];
+    /** Offsets set by SET_GCODE_OFFSET; index 2 is the babystep Z-offset. */
+    homing_origin?: number[];
     speed_factor: number;
     extrude_factor: number;
   };
@@ -334,8 +336,14 @@ class MoonrakerClient {
 
   state = $state<PrinterState>(initialState());
 
-  /** New value for every fresh Klipper start or reconnect; null before the first one. */
-  klippySession = $state.raw<symbol | null>(null);
+  /**
+   * printer.cfg as Klipper parsed it, with its defaults (configfile.settings); section names in
+   * lower case. A new object for every Klipper start or reconnect; null before the first one.
+   */
+  config = $state.raw<Record<string, any> | null>(null);
+
+  /** Values waiting for SAVE_CONFIG: section -> options, or null for a section to be removed. */
+  pendingConfig = $state.raw<Record<string, Record<string, string> | null>>({});
 
   /** Parts of the current file; raw because Klipper always sends whole lists. */
   excludeObject = $state.raw<ExcludeObjectState>(emptyExcludeObject());
@@ -443,7 +451,8 @@ class MoonrakerClient {
 
   private resetPrinterData() {
     this.state = initialState();
-    this.klippySession = null;
+    this.config = null;
+    this.pendingConfig = {};
     this.excludeObject = emptyExcludeObject();
     this.system = { info: {}, mcus: [] };
     this.components = null;
@@ -628,7 +637,8 @@ class MoonrakerClient {
 
       const sub = await this.call('printer.objects.subscribe', { objects });
       // Fresh full snapshot: drop values that may belong to a previous config/host.
-      this.klippySession = Symbol('klippy');
+      this.config = null;
+      this.pendingConfig = {};
       this.state.print = emptyPrint();
       this.excludeObject = emptyExcludeObject();
       this.state.sensors = {};
@@ -669,6 +679,8 @@ class MoonrakerClient {
     const objects: Record<string, string[] | null> = Object.fromEntries(names.map((n) => [n, null]));
     // Only the extruder speed: live_position would push an update on every poll.
     if (has.has('motion_report')) objects.motion_report = ['live_extruder_velocity'];
+    // `settings` never changes while Klipper runs, so it only comes with the first answer.
+    if (has.has('configfile')) objects.configfile = ['settings', 'save_config_pending_items'];
     for (const n of available) {
       if (isMcuObject(n)) objects[n] = ['mcu_version', 'mcu_constants', 'last_stats'];
     }
@@ -785,6 +797,8 @@ class MoonrakerClient {
     if (update.fan) Object.assign(this.state.fan, update.fan);
     if (update.gcode_move) Object.assign(this.state.gcode_move, update.gcode_move);
     if (update.motion_report) Object.assign(this.state.motion, update.motion_report);
+    if (update.configfile?.settings) this.config = update.configfile.settings;
+    if (update.configfile?.save_config_pending_items) this.pendingConfig = update.configfile.save_config_pending_items;
     if (update.exclude_object) this.excludeObject = { ...this.excludeObject, ...update.exclude_object };
 
     // Dynamic temperature sensors
@@ -1118,6 +1132,36 @@ class MoonrakerClient {
 
   babyStep(delta: number) {
     return this.sendGcode(`SET_GCODE_OFFSET Z_ADJUST=${delta} MOVE=1`);
+  }
+
+  /** Config option that holds the Z-offset, and the command that puts the babystep into it. */
+  get zOffsetTarget(): { command: string; section: string; option: string } | null {
+    const cfg = this.config;
+    const axis = cfg?.stepper_z ? 'stepper_z' : cfg?.stepper_a ? 'stepper_a' : null;
+    if (!cfg || !axis) return null;
+    if (!String(cfg[axis].endstop_pin ?? '').startsWith('probe:')) {
+      return { command: 'Z_OFFSET_APPLY_ENDSTOP', section: axis, option: 'position_endstop' };
+    }
+    const section = Object.keys(cfg).find((s) => cfg[s]?.z_offset !== undefined);
+    return section ? { command: 'Z_OFFSET_APPLY_PROBE', section, option: 'z_offset' } : null;
+  }
+
+  /** Writes all pending values to printer.cfg; Klipper restarts, which would abort a loaded job. */
+  async saveConfig(): Promise<boolean> {
+    if (this.isPrintActive) {
+      ui.notify(i18n.t('restart_blocked_printing'), 'error');
+      return false;
+    }
+    this.addLog('SAVE_CONFIG', 'out');
+    try {
+      await this.call('printer.gcode.script', { script: 'SAVE_CONFIG' }, 0);
+      return true;
+    } catch (e) {
+      // The restart may cut the answer off.
+      if (errorMessage(e) === 'Klippy Disconnected') return true;
+      this.reportError(e, { echoed: true });
+      return false;
+    }
   }
 
   async motorsOff() {

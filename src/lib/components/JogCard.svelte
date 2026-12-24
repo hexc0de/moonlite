@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { ui } from '../ui.svelte';
 
   let isLocked = $derived(moonraker.motionLocked);
   let machineLocked = $derived(moonraker.machineLocked);
@@ -64,6 +65,27 @@
 
   function adjustZ(delta: number) {
     moonraker.babyStep(delta);
+  }
+
+  let zOffset = $derived(moonraker.state.gcode_move.homing_origin?.[2] ?? 0);
+  let zTarget = $derived(moonraker.zOffsetTarget);
+  /** The value SAVE_CONFIG would write already includes the current offset. */
+  let zOffsetPending = $derived.by(() => {
+    if (!zTarget) return false;
+    const { section, option } = zTarget;
+    const pending = Number(moonraker.pendingConfig[section]?.[option] ?? NaN);
+    return Math.abs(Number(moonraker.config?.[section]?.[option]) - zOffset - pending) < 0.0006;
+  });
+  let canSaveZ = $derived(zTarget !== null && Math.abs(zOffset) >= 0.0005 && !zOffsetPending);
+
+  async function saveZOffset() {
+    if (!zTarget || !(await moonraker.sendGcode(zTarget.command))) return;
+    if (moonraker.isPrintActive || ui.configDirty) {
+      ui.notify(i18n.t('zoffset_saved_later'), 'success');
+      return;
+    }
+    const opts = { okLabel: i18n.t('config_pending_save'), backLabel: i18n.t('later') };
+    if (await ui.confirm(i18n.t('zoffset_confirm_restart'), opts)) moonraker.saveConfig();
   }
 
   function setSpeed(pct: number) {
@@ -166,6 +188,19 @@
   <div class="zoffset-section">
     <div class="zoffset-title">
       <span><Icon name="ruler" /> {i18n.t('zoffset_title')}</span>
+      <span class="z-current">
+        <strong>{zOffset > 0 ? '+' : ''}{(Math.round(zOffset * 1000) / 1000).toFixed(3)}</strong>
+        {#if zTarget}
+          <button
+            class="z-save"
+            disabled={!canSaveZ || moonraker.state.klippy !== 'ready'}
+            onclick={saveZOffset}
+            title={i18n.t('hint_zoffset_save', { target: `[${zTarget.section}] ${zTarget.option}` })}
+          >
+            <Icon name={zOffsetPending ? 'check' : 'save'} /> {i18n.t('zoffset_save')}
+          </button>
+        {/if}
+      </span>
     </div>
     <div class="zoffset-grid">
       <button class="z-btn down" onclick={() => adjustZ(-0.05)}>-0.05</button>
@@ -389,18 +424,61 @@
     border-radius: 6px;
     padding: 8px 10px;
     margin: 12px 0 10px 0;
+    container-type: inline-size;
   }
 
   .zoffset-title {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 8px;
     font-size: 0.75rem;
     color: #9ca3af;
     margin-bottom: 6px;
+  }
+
+  .z-current {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .z-current strong {
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #38bdf8;
+  }
+
+  .z-save {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    background: #1e2025;
+    border: 1px solid #282a30;
+    border-radius: 4px;
+    color: #d1d5db;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  .z-save:hover:not(:disabled) {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .z-save:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .zoffset-grid {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     gap: 4px;
+  }
+  @container (max-width: 350px) {
+    .zoffset-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
   }
 
   .z-btn {

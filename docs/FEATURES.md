@@ -86,7 +86,8 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Toolhead coordinate readout (X, Y, Z).
 * Jog rows: X/Y `±1`, `±10`, `±100 mm`; Z `±0.1`, `±1`, `±25 mm`.
 * Homing buttons: `ALL (G28)`, `X`, `Y`, `Z`, `Z-TILT`, `M84 (Motors Off)`.
-* Live Babystepping (Z-Offset): `±0.005`, `±0.01`, `±0.025`, `±0.05 mm`.
+* Live Babystepping (Z-Offset): `±0.005`, `±0.01`, `±0.025`, `±0.05 mm`, with the current offset next to the title.
+* **Save** adds the current offset to the config (`Z_OFFSET_APPLY_PROBE`, or `Z_OFFSET_APPLY_ENDSTOP` when Z homes on a physical endstop). It works during a print, so an offset found on the first layer is kept even if the end macro resets it; writing it to `printer.cfg` waits until the print is over (see below).
 * Speed factor slider (20% – 250%, applied on release).
 * Interlocked with the **Print Lock**: moves and homing are disabled while printing (allowed while paused); `Z-TILT` and `M84` are disabled while printing or paused.
 
@@ -117,6 +118,11 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Parameters are read from the macro's template (`params.NAME`, `params['NAME']`). Such a button ends with `…` and opens a form; a literal `default(…)` is shown as the placeholder, and a field left empty is not sent, so the macro's own default applies. The values entered last are kept until the page is reloaded.
 * A button shows a spinner until Klipper has finished the command.
 * With the **Print Lock** on, all buttons are disabled while printing. While paused, macros work after a confirmation (e.g. a filament change); the built-ins stay blocked.
+
+### 2.9. Unsaved config banner (`src/lib/components/PendingConfigBanner.svelte`)
+* Shown above every tab while Klipper holds values that need `SAVE_CONFIG` (Z-offset, PID, input shaper, bed mesh). It lists the sections and short values; `✕` hides it until the list changes.
+* **Save and restart** sends `SAVE_CONFIG`. It is disabled while a job is printing or paused, and while the config editor has unsaved edits.
+* The config editor reloads an open file without edits after Klipper restarts, so it cannot write old values back.
 
 ---
 

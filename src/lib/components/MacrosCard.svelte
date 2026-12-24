@@ -1,6 +1,5 @@
 <script lang="ts">
   // Buttons for the chosen commands. A macro with parameters opens a small form first.
-  import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import MacroPicker from './MacroPicker.svelte';
   import { DEFAULT_MACROS, macros, type MacroDef } from '../macros.svelte';
@@ -20,10 +19,6 @@
     return chosen.map((name) => byName.get(name)).filter((m): m is MacroDef => !!m);
   });
   let open = $derived(buttons.find((m) => m.name === openName && m.params.length > 0) ?? null);
-
-  $effect(() => {
-    if (moonraker.klippySession) untrack(() => macros.load());
-  });
 
   function label(m: MacroDef): string {
     return m.title ? i18n.t(m.title) : m.name.replaceAll('_', ' ');

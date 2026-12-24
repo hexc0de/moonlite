@@ -30,7 +30,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Completed Print Actions**: Mainsail-style 🧹 **Clear (Reset)** button (`SDCARD_RESET_FILE`) and 🖨️ **Reprint** button.
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures.
 * **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, searchable table, and 1-click reprint/delete.
-* **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`), and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
+* **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
 * **Flow & Pressure Advance**: Flow rate (`M221`) slider with ±1% steps and live pressure advance / smooth time editing (`SET_PRESSURE_ADVANCE`), usable while printing.
 * **Macros**: Pick the printer's macros you want as buttons and put them in order; macros with parameters open a small form with their defaults.
 * **G-code Console**: Real-time terminal with command history.

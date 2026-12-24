@@ -73,6 +73,25 @@
     }
   }
 
+  // SAVE_CONFIG rewrites printer.cfg and restarts Klipper. An open copy without edits follows,
+  // otherwise the next save from here would bring the old values back.
+  $effect(() => {
+    if (moonraker.config) untrack(() => refreshOpenFile());
+  });
+
+  async function refreshOpenFile() {
+    const path = selectedFile;
+    if (!path || isDirty) return;
+    try {
+      const res = await fetch(moonraker.fileUrl('config', path), { cache: 'no-store' });
+      if (!res.ok) return;
+      const text = await res.text();
+      if (path === selectedFile && !isDirty && text !== fileContent) fileContent = text;
+    } catch {
+      // the editor keeps what it has
+    }
+  }
+
   async function saveFile(andRestart = false) {
     if (!selectedFile) return;
     if (andRestart && printActive) {

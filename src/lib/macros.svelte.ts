@@ -28,7 +28,6 @@ const BUILTINS: (MacroDef & { needs?: string })[] = [
 /** Shown until the user picks something for this printer. */
 export const DEFAULT_MACROS = BUILTINS.map((b) => b.name);
 
-const RETRY_MS = 5_000;
 /** Klipper's own text for macros without a description. */
 const NO_DESCRIPTION = 'G-Code macro';
 
@@ -86,35 +85,13 @@ export function macroScript(name: string, values: Record<string, string> = {}): 
 }
 
 class MacroStore {
-  private defs = $state.raw<MacroDef[]>([]);
-  private loadedFor = $state.raw<symbol | null>(null);
-  private loadingFor: symbol | null = null;
+  /** null until the printer's config is known. */
+  available = $derived(moonraker.config && parseMacros(moonraker.config));
 
   /** Commands Klipper is still working on. */
   running = $state<string[]>([]);
   /** Last entered parameters per command, kept until the page is reloaded. */
   values = $state<Record<string, Record<string, string>>>({});
-
-  /** null until the config of the current Klipper session has been read. */
-  get available(): MacroDef[] | null {
-    return this.loadedFor && this.loadedFor === moonraker.klippySession ? this.defs : null;
-  }
-
-  async load() {
-    const session = moonraker.klippySession;
-    if (!session || this.loadedFor === session || this.loadingFor === session) return;
-    this.loadingFor = session;
-    try {
-      const res = await moonraker.call('printer.objects.query', { objects: { configfile: ['settings'] } });
-      if (moonraker.klippySession !== session) return;
-      this.defs = parseMacros(res?.status?.configfile?.settings ?? {});
-      this.loadedFor = session;
-    } catch {
-      setTimeout(() => this.load(), RETRY_MS);
-    } finally {
-      if (this.loadingFor === session) this.loadingFor = null;
-    }
-  }
 
   locked(def: MacroDef): boolean {
     return def.maintenance ? moonraker.machineLocked : moonraker.motionLocked;
