@@ -1,11 +1,27 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { moonraker } from '../moonraker.svelte';
+  import PresetEditor from './PresetEditor.svelte';
+  import { settings } from '../settings.svelte';
+  import { DEFAULT_PRESETS } from '../tempPresets';
   import { i18n } from '../i18n.svelte';
 
   // bind:value on a number input yields a number, or null once the field is emptied.
   let customExtruderTarget = $state<number | string | null>('');
   let customBedTarget = $state<number | string | null>('');
+
+  let presets = $derived(settings.data.presets ?? DEFAULT_PRESETS);
+  let editingPresets = $state(false);
+
+  function togglePresetEditor() {
+    // The editor sits in the card body, so a collapsed card has to open first.
+    if (settings.isCollapsed('temps')) {
+      settings.toggleCollapsed('temps');
+      editingPresets = true;
+      return;
+    }
+    editingPresets = !editingPresets;
+  }
 
   const hasValue = (v: number | string | null) => v !== '' && v !== null && !Number.isNaN(Number(v));
   let canvasRef = $state<HTMLCanvasElement | null>(null);
@@ -150,14 +166,37 @@
   });
 </script>
 
+{#snippet presetGroup(heater: 'extruder' | 'bed', apply: (target: number) => void)}
+  <div class="preset-group">
+    <span class="p-lbl">{i18n.t(heater)}:</span>
+    <button class="p-btn off" onclick={() => apply(0)}>{i18n.t('off')}</button>
+    {#each presets as p, i (i)}
+      {@const temp = p[heater]}
+      {#if temp !== null}
+        <button class="p-btn" onclick={() => apply(temp)}>{p.name} {temp}</button>
+      {/if}
+    {/each}
+  </div>
+{/snippet}
+
 <div class="card">
   <div class="card-header">
     <div class="title-with-icon">
       <h3><Icon name="flame" /> {i18n.t('temperatures')}</h3>
     </div>
-    <button class="cooldown-btn" onclick={cooldown} title={i18n.t('hint_cooldown')}>
-      <Icon name="snowflake" /> {i18n.t('cooldown')}
-    </button>
+    <div class="header-actions">
+      <button
+        class="edit-btn"
+        class:active={editingPresets}
+        onclick={togglePresetEditor}
+        title={i18n.t(editingPresets ? 'layout_done' : 'presets_edit')}
+      >
+        <Icon name={editingPresets ? 'check' : 'edit'} />
+      </button>
+      <button class="cooldown-btn" onclick={cooldown} title={i18n.t('hint_cooldown')}>
+        <Icon name="snowflake" /> {i18n.t('cooldown')}
+      </button>
+    </div>
   </div>
 
   <!-- Mainsail-style Temperatures Table -->
@@ -277,20 +316,12 @@
 
   <!-- Quick Presets Bar -->
   <div class="presets-row">
-    <div class="preset-group">
-      <span class="p-lbl">{i18n.t('extruder')}:</span>
-      <button class="p-btn off" onclick={() => setExtruder(0)}>{i18n.t('off')}</button>
-      <button class="p-btn" onclick={() => setExtruder(210)}>PLA 210</button>
-      <button class="p-btn" onclick={() => setExtruder(235)}>PETG 235</button>
-      <button class="p-btn" onclick={() => setExtruder(250)}>ABS 250</button>
-    </div>
-    <div class="preset-group">
-      <span class="p-lbl">{i18n.t('bed')}:</span>
-      <button class="p-btn off" onclick={() => setBed(0)}>{i18n.t('off')}</button>
-      <button class="p-btn" onclick={() => setBed(60)}>PLA 60</button>
-      <button class="p-btn" onclick={() => setBed(75)}>PETG 75</button>
-      <button class="p-btn" onclick={() => setBed(105)}>ABS 105</button>
-    </div>
+    {#if editingPresets}
+      <PresetEditor />
+    {:else}
+      {@render presetGroup('extruder', setExtruder)}
+      {@render presetGroup('bed', setBed)}
+    {/if}
   </div>
 
   <!-- Real-Time Temperature History Canvas Graph -->
@@ -337,6 +368,32 @@
     font-size: 1rem;
     font-weight: 600;
     color: #f3f4f6;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .edit-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: #151619;
+    border: 1px solid #282a30;
+    border-radius: 4px;
+    color: #9ca3af;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .edit-btn:hover,
+  .edit-btn.active {
+    border-color: #38bdf8;
+    color: #38bdf8;
   }
 
   .cooldown-btn {
@@ -481,6 +538,7 @@
 
   .preset-group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
   }
@@ -498,6 +556,7 @@
     padding: 3px 8px;
     border-radius: 4px;
     font-size: 0.7rem;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.1s ease;
   }

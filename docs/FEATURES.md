@@ -79,7 +79,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 
 ### 2.3. TempCard (`src/lib/components/TempCard.svelte`)
 * Monitors Extruder, Heater Bed, and every `temperature_sensor` / `temperature_host` the printer defines.
-* Fast preset buttons: `PLA (210/60)`, `PETG (235/75)`, `ABS (250/105)`, and `OFF`.
+* Preset buttons per heater, `PLA (210/60)`, `PETG (235/75)` and `ABS (250/105)` by default, and `OFF`. The pencil opens an editor for names and temperatures (a heater left empty gets no button); the presets are stored with the other settings and are the same for all printers.
 * **Canvas Chart**:
   - 60 samples taken every 2 seconds (≈ 2 minutes of history).
   - Direct 2D canvas drawing, sharp on HiDPI screens.

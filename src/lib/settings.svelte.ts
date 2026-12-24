@@ -1,8 +1,9 @@
 // Interface settings shared by every browser: enabled plugins, dashboard layouts,
-// collapsed cards and chosen macros. Stored in the Moonraker database of the printer behind the page,
+// collapsed cards, chosen macros and temperature presets. Stored in the Moonraker database of the printer behind the page,
 // with a localStorage copy for a fast start.
 import { dbGet, dbSet } from './homeDb';
 import { storageGet, storageSet } from './storage';
+import { sanitizePresets, type TempPreset } from './tempPresets';
 
 export type ColumnCount = 1 | 2 | 3 | 4;
 
@@ -22,6 +23,8 @@ export interface UiSettings {
   collapsed: string[];
   /** Printer id -> commands on the Macros card, in order; a missing id means the defaults. */
   macros: Record<string, string[]>;
+  /** Temperature presets; undefined means the built-in ones. */
+  presets?: TempPreset[];
 }
 
 const CACHE_KEY = 'moonlite_settings';
@@ -48,6 +51,7 @@ function sanitize(raw: any): UiSettings {
   if (raw.macros && typeof raw.macros === 'object') {
     for (const [id, names] of Object.entries(raw.macros)) if (isStringList(names)) out.macros[id] = names;
   }
+  out.presets = sanitizePresets(raw.presets);
   return out;
 }
 
@@ -111,6 +115,11 @@ class SettingsStore {
 
   setMacros(printerId: string, names: string[]) {
     this.data.macros[printerId] = names;
+    this.save();
+  }
+
+  setPresets(presets: TempPreset[] | undefined) {
+    this.data.presets = presets;
     this.save();
   }
 
