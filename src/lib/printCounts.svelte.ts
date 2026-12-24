@@ -1,4 +1,4 @@
-// How many times each G-code file was printed, from Moonraker's job history.
+// How many times each G-code file was printed and when last, from Moonraker's job history.
 // Only per-file counters are kept; the job records are dropped after counting.
 import { moonraker } from './moonraker.svelte';
 
@@ -7,13 +7,17 @@ export interface PrintCount {
   completed: number;
   /** Jobs that were cancelled or ended with an error. */
   failed: number;
+  /** Start of the latest job with the file, Unix time in s; 0 = never printed. */
+  last: number;
 }
 
 const PAGE_SIZE = 250;
+const NEVER: PrintCount = { completed: 0, failed: 0, last: 0 };
 
 interface CountedJob {
   filename?: string;
   status?: string;
+  start_time?: number;
 }
 
 class PrintCounts {
@@ -32,7 +36,7 @@ class PrintCounts {
   /** Counters for a file; undefined until the history has been loaded. */
   get(filename: string): PrintCount | undefined {
     if (!this.loaded) return undefined;
-    return this.counts[filename] ?? { completed: 0, failed: 0 };
+    return this.counts[filename] ?? NEVER;
   }
 
   /** Forget the counters (another printer was selected); an unfinished load is ignored. */
@@ -80,7 +84,9 @@ class PrintCounts {
 
 function add(map: Record<string, PrintCount>, job: CountedJob, delta: 1 | -1) {
   if (!job.filename || !job.status || job.status === 'in_progress') return;
-  const prev = map[job.filename] ?? { completed: 0, failed: 0 };
+  const found = map[job.filename] ?? NEVER;
+  // A deleted history entry does not make the print undone.
+  const prev = { ...found, last: Math.max(found.last, delta > 0 ? (job.start_time ?? 0) : 0) };
   const entry =
     job.status === 'completed'
       ? { ...prev, completed: Math.max(0, prev.completed + delta) }

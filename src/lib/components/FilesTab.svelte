@@ -45,6 +45,7 @@
     { id: 'slicer', label: 'col_slicer', visible: false },
     { id: 'size', label: 'col_size' },
     { id: 'modified', label: 'col_modified' },
+    { id: 'last', label: 'col_last_print', visible: false },
   ]);
 
   let files = $state<GcodeFile[]>([]);
@@ -52,6 +53,17 @@
   let searchQuery = $state('');
   let sortBy = $state<'date' | 'name' | 'size' | 'prints'>('date');
   let printActive = $derived(moonraker.isPrintActive);
+
+  /** Only files that nobody printed or uploaded for this many days; 0 = all files. */
+  let staleDays = $state(0);
+  const STALE_OPTIONS = [
+    { days: 0, label: 'stale_off' },
+    { days: 30, label: 'stale_month' },
+    { days: 90, label: 'stale_quarter' },
+    { days: 180, label: 'stale_half_year' },
+  ];
+  const DAY_S = 86_400;
+  let showLast = $derived(columns.has('last') || staleDays > 0);
 
   let disk = $derived(moonraker.system.disk);
   let diskPct = $derived(disk && disk.total ? (disk.used / disk.total) * 100 : 0);
@@ -125,6 +137,10 @@
   let filteredFiles = $derived.by(() => {
     const q = searchQuery.toLowerCase();
     let list = files.filter((f) => f.path.toLowerCase().includes(q));
+    if (staleDays && printCounts.loaded) {
+      const since = Date.now() / 1000 - staleDays * DAY_S;
+      list = list.filter((f) => f.modified < since && lastPrint(f.path) < since);
+    }
     if (sortBy === 'date') {
       list.sort((a, b) => b.modified - a.modified);
     } else if (sortBy === 'name') {
@@ -147,6 +163,20 @@
     pending.forEach((p) => metaRequested.add(p));
     untrack(() => loadMetadata(pending));
   });
+
+  function lastPrint(path: string): number {
+    return printCounts.counts[path]?.last ?? 0;
+  }
+
+  function totalSize(list: GcodeFile[]): string {
+    return formatBytes(list.reduce((sum, f) => sum + f.size, 0));
+  }
+
+  /** Files picked in another view must not be deleted along with the ones shown now. */
+  function setStaleDays(days: number) {
+    staleDays = days;
+    selected.clear();
+  }
 
   function formatSize(bytes: number): string {
     if (bytes < 1024) return bytes + ' B';
@@ -243,12 +273,13 @@
   }
 
   async function deleteSelected() {
-    const paths = files.map((f) => f.path).filter((p) => selected.has(p) && !isLocked(p));
+    const chosen = files.filter((f) => selected.has(f.path) && !isLocked(f.path));
+    const paths = chosen.map((f) => f.path);
     if (paths.length === 0 || deleting) return;
     const MAX_NAMES = 10;
     let names = paths.slice(0, MAX_NAMES).map((p) => `• ${p}`).join('\n');
     if (paths.length > MAX_NAMES) names += '\n' + i18n.t('and_more', { count: paths.length - MAX_NAMES });
-    const ok = await ui.confirm(i18n.t('confirm_delete_many', { count: paths.length, names }), { danger: true });
+    const ok = await ui.confirm(i18n.t('confirm_delete_many', { count: paths.length, size: totalSize(chosen), names }), { danger: true });
     if (!ok) return;
 
     deleting = true;
@@ -300,6 +331,19 @@
         <button class="sort-btn" class:active={sortBy === 'prints'} onclick={() => sortBy = 'prints'}>{i18n.t('col_prints')}</button>
       </div>
 
+      <!-- Without the print history every old upload would look unused. -->
+      <select
+        class="stale-select"
+        class:active={staleDays > 0}
+        value={staleDays}
+        disabled={!printCounts.loaded}
+        onchange={(e) => setStaleDays(Number(e.currentTarget.value))}
+        aria-label={i18n.t('stale_label')}
+        title={i18n.t('stale_label')}
+      >
+        {#each STALE_OPTIONS as o (o.days)}<option value={o.days}>{i18n.t(o.label)}</option>{/each}
+      </select>
+
       <ColumnPicker {columns} />
 
       <label class="btn btn-primary btn-upload" title={i18n.t('hint_upload_drop')}>
@@ -324,9 +368,18 @@
     {/if}
   </div>
 
+  {#if staleDays > 0 && selected.size === 0 && filteredFiles.length > 0}
+    <div class="selection-bar stale-bar">
+      <span class="stale-info">{i18n.t('stale_info', { count: filteredFiles.length, size: totalSize(filteredFiles) })}</span>
+      <button class="btn btn-secondary btn-sm" onclick={toggleAll} disabled={selectable.length === 0}>{i18n.t('select_all')}</button>
+    </div>
+  {/if}
+
   {#if selected.size > 0}
     <div class="selection-bar">
-      <span class="selection-count">{i18n.t('selected_count', { count: selected.size })}</span>
+      <span class="selection-count">
+        {i18n.t('selected_count', { count: selected.size })} · {totalSize(files.filter((f) => selected.has(f.path)))}
+      </span>
       <button class="btn btn-secondary btn-sm" onclick={() => selected.clear()} disabled={deleting}>
         {i18n.t('clear_selection')}
       </button>
@@ -339,7 +392,7 @@
   {#if loading && files.length === 0}
     <div class="loading-state">{i18n.t('loading_files')}</div>
   {:else if filteredFiles.length === 0}
-    <div class="empty-state">{i18n.t('no_files')}</div>
+    <div class="empty-state">{i18n.t(staleDays > 0 && files.length > 0 ? 'stale_none' : 'no_files')}</div>
   {:else}
     <div class="table-responsive">
       <table class="files-table">
@@ -368,6 +421,7 @@
             {#if columns.has('slicer')}<th>{i18n.t('col_slicer')}</th>{/if}
             {#if columns.has('size')}<th>{i18n.t('col_size')}</th>{/if}
             {#if columns.has('modified')}<th>{i18n.t('col_modified')}</th>{/if}
+            {#if showLast}<th>{i18n.t('col_last_print')}</th>{/if}
             <th class="text-right">{i18n.t('col_actions')}</th>
           </tr>
         </thead>
@@ -438,6 +492,9 @@
                   <div>{formatDate(file.modified)}</div>
                   <div class="sub">{formatTime(file.modified)}</div>
                 </td>
+              {/if}
+              {#if showLast}
+                <td class="font-mono text-muted">{lastPrint(file.path) ? formatDate(lastPrint(file.path)) : '—'}</td>
               {/if}
 
               <td class="td-actions">
@@ -579,6 +636,25 @@
     font-weight: 600;
   }
 
+  .stale-select {
+    max-width: 100%;
+    padding: 6px 8px;
+    background: #121316;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    color: #d1d5db;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .stale-select.active {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .stale-select:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
   .btn-upload {
     cursor: pointer;
     user-select: none;
@@ -660,6 +736,15 @@
     background: #18191c;
     border: 1px solid #0284c7;
     border-radius: 8px;
+  }
+  .stale-bar {
+    border-color: #282a30;
+  }
+  .stale-info {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+    color: #9ca3af;
   }
   .selection-count {
     flex: 1;
