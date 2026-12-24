@@ -16,7 +16,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 
 * **Leak-Resistant Visuals**: Native HTML5 Canvas for temperature curves (bounded 60-sample buffer) and plain SVG for the status donut and activity charts. No Chart.js, no ApexCharts, no D3.js.
 * **On-Demand Camera**: The camera is off by default. When turned on it either refreshes a JPEG snapshot every 2 seconds or shows the live MJPEG stream.
-* **Tiny Footprint**: The JS loaded at start is **~100 kB gzipped**; plugins (camera, Spoolman, system, maintenance, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
+* **Tiny Footprint**: The JS loaded at start is **~105 kB gzipped**; plugins (camera, Spoolman, system, maintenance, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
 
 ---
 
@@ -42,7 +42,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **File Clean-up**: Find the G-code files nobody printed for months and delete them together.
 * **Drag & Drop Upload**: Drop G-code files anywhere on the page; progress and cancel included.
 * **Bed Mesh Heatmap**: 2D bed mesh heatmap with profile switching and 1-click calibration.
-* **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with Save and Save & `FIRMWARE_RESTART`, plus a panel to download the log files.
+* **Configuration Editor**: Integrated editor for `printer.cfg` and other config files with search, Save and Save & `FIRMWARE_RESTART`. It shows the changed lines before saving and keeps copies to go back to. Also a panel to download the log files.
 * **Multilingual (i18n)**: English (EN), Русский (RU), Polski (PL), and strict classical Biełaruskaja Łacinka (BE) with an SVG globe selector.
 * **Several Printers**: A printer switcher in the header with the live state of every printer (printing %, idle, offline). The list is stored in the Moonraker database of the printer that serves the page, so an address is entered once and shows up in every browser; `?printer=<id>` in the URL pins a tab or a bookmark to one printer.
 * **Safety Lock & Emergency Stop**: Emergency stop (`M112`) in the header acts on the first click, without a confirmation dialog. Afterwards a banner offers the restart of Klipper; the System card can also reboot or shut down the computer of the printer.

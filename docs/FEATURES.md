@@ -195,6 +195,9 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Editor for printer configuration files (`printer.cfg`, macros, etc.).
 * **Save**, and **Save & Restart** (`FIRMWARE_RESTART`, refused while printing or paused).
 * Warns before discarding unsaved changes (switching files, switching tabs, closing the page).
+* **Review before saving** (`ConfigReview.svelte`, `src/lib/lineDiff.ts`): shows the lines that change compared with the file on the printer at that moment, and says when it was changed there since it was opened.
+* **Copies** (`src/lib/configFiles.ts`): before every write the current file is stored in `moonlite-backups/` in the config folder (the last 10 per file). The list also offers `<file>.bak…` and Klipper's `printer-<date>.cfg`; a click shows the difference and can bring that version back.
+* **Find** (`EditorSearch.svelte`): Ctrl/Cmd+F in the editor, Enter and Shift+Enter go through the matches.
 * **Logs** (`LogFiles.svelte`): a panel under the file list to download the printer's log files. `klippy.log` and `moonraker.log` come first, rotated older ones open on request.
 
 ---

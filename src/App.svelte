@@ -4,7 +4,6 @@
   import FilesTab from './lib/components/FilesTab.svelte';
   import Dashboard from './lib/components/Dashboard.svelte';
   import SettingsDialog from './lib/components/SettingsDialog.svelte';
-  import ConfigTab from './lib/components/ConfigTab.svelte';
   import { moonraker } from './lib/moonraker.svelte';
   import { printers, LOCAL_ID } from './lib/printers.svelte';
   import { plugins, loadTab, isPluginTab, PLUGIN_TABS, type PluginTabId } from './lib/plugins.svelte';
@@ -45,6 +44,9 @@
     if (moonraker.connected && plugins.enabled('maintenance')) untrack(() => maintenance.load());
   });
 
+  /** Not needed at the start, so it is a chunk of its own. */
+  const loadConfigTab = () => import('./lib/components/ConfigTab.svelte');
+
   const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
   async function switchTab(tab: Tab) {
@@ -78,6 +80,11 @@
 <Dialogs />
 <Uploads />
 <SettingsDialog onCustomize={customizeDashboard} />
+
+<!-- An open page after an update: the files it wants are gone from the printer. -->
+{#snippet loadFailed()}
+  <p class="load-failed">{i18n.t('tab_load_failed')}</p>
+{/snippet}
 
 <div class="mainsail-layout">
   <!-- Mainsail-style Left Sidebar -->
@@ -171,12 +178,18 @@
           <div class="tab-wrapper">
             {#await loadTab(currentTab) then Tab}
               <Tab onPrintStarted={() => switchTab('dashboard')} />
+            {:catch}
+              {@render loadFailed()}
             {/await}
           </div>
         {/key}
       {:else if currentTab === 'config'}
         <div class="tab-wrapper">
-          <ConfigTab />
+          {#await loadConfigTab() then { default: ConfigTab }}
+            <ConfigTab />
+          {:catch}
+            {@render loadFailed()}
+          {/await}
         </div>
       {/if}
       {/key}
@@ -338,6 +351,12 @@
     flex-direction: column;
     width: 100%;
     padding: 0;
+  }
+
+  .load-failed {
+    margin: 40px 16px;
+    text-align: center;
+    color: #fca5a5;
   }
 
   .banner-hint {

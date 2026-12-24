@@ -1,29 +1,43 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import LogFiles from './LogFiles.svelte';
+  import EditorSearch from './EditorSearch.svelte';
+  import type { ReviewAction } from './ConfigReview.svelte';
   import { plugins, loadWidget, widget } from '../plugins.svelte';
   import { untrack } from 'svelte';
+  import { copiesOf, keepCopy, listConfigRoot, readConfig, writeConfig, type ConfigCopy, type ConfigFile } from '../configFiles';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { ui, errorMessage } from '../ui.svelte';
 
-  interface ConfigFile {
-    path: string;
-    size: number;
-    modified: number;
-  }
-
-  let configFiles = $state<ConfigFile[]>([]);
+  /** Everything in the config folder, copies included. */
+  let rootFiles = $state.raw<ConfigFile[]>([]);
+  let configFiles = $derived(rootFiles.filter((f) => /\.(cfg|conf|ini)$/i.test(f.path)));
   /** File whose content is currently in the editor ('' = nothing loaded yet). */
   let selectedFile = $state('');
   let fileContent = $state('');
+  /** The content as it was read; a different one on the printer means somebody else changed it. */
+  let loadedContent = '';
   let isDirty = $state(false);
-  let loadingList = $state(false);
   let loadingContent = $state(false);
   let saving = $state(false);
+  let copiesOpen = $state(false);
+  let editor = $state<HTMLTextAreaElement | null>(null);
+  let searchInput = $state<HTMLInputElement | null>(null);
+
+  interface Review {
+    title: string;
+    before: string;
+    after: string;
+    warnings: string[];
+    actions: ReviewAction[];
+    onanswer: (action: ReviewAction | null) => void;
+  }
+  let review = $state.raw<Review | null>(null);
 
   let isPrinting = $derived(moonraker.isPrinting);
   let printActive = $derived(moonraker.isPrintActive);
+  let copies = $derived(selectedFile ? copiesOf(selectedFile, rootFiles) : []);
 
   // Let App guard tab switches / page unload while there are unsaved edits.
   $effect(() => {
@@ -33,22 +47,25 @@
     };
   });
 
+  // A textarea only knows \n, so the text is kept that way; writing restores \r\n where the file had it.
+  const unixEol = (text: string) => text.replaceAll('\r\n', '\n');
+
+  function show(path: string, text: string) {
+    selectedFile = path;
+    fileContent = loadedContent = text;
+    isDirty = false;
+  }
+
   async function loadFileList() {
-    loadingList = true;
     try {
-      const res = await moonraker.request('server.files.list', { root: 'config' }, { path: '/server/files/list' });
-      if (Array.isArray(res)) {
-        configFiles = res.filter((f: any) => /\.(cfg|conf|ini)$/i.test(f.path));
-        // Only pick an initial file once; a reconnect must not replace what is being edited.
-        if (!selectedFile) {
-          const initial = configFiles.find((f) => f.path === 'printer.cfg') ?? configFiles[0];
-          if (initial) await loadFileContent(initial.path);
-        }
+      rootFiles = await listConfigRoot();
+      // Only pick an initial file once; a reconnect must not replace what is being edited.
+      if (!selectedFile) {
+        const initial = configFiles.find((f) => f.path === 'printer.cfg') ?? configFiles[0];
+        if (initial) await loadFileContent(initial.path);
       }
     } catch (e) {
       console.error('Failed to list config files', e);
-    } finally {
-      loadingList = false;
     }
   }
 
@@ -58,15 +75,11 @@
       return;
     }
     loadingContent = true;
+    copiesOpen = false;
     try {
-      const res = await fetch(moonraker.fileUrl('config', path), { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
       // Switch only after the new content arrived: on failure the editor keeps
       // the previous file and its name, so a save can never write it under another name.
-      selectedFile = path;
-      fileContent = text;
-      isDirty = false;
+      show(path, unixEol(await readConfig(path)));
     } catch (e) {
       ui.notify(`${i18n.t('config_read_error')} ${path}: ${errorMessage(e)}`, 'error');
     } finally {
@@ -84,51 +97,90 @@
     const path = selectedFile;
     if (!path || isDirty) return;
     try {
-      const res = await fetch(moonraker.fileUrl('config', path), { cache: 'no-store' });
-      if (!res.ok) return;
-      const text = await res.text();
-      if (path === selectedFile && !isDirty && text !== fileContent) fileContent = text;
+      const text = unixEol(await readConfig(path));
+      if (path === selectedFile && !isDirty && text !== fileContent) show(path, text);
     } catch {
       // the editor keeps what it has
     }
   }
 
-  async function saveFile(andRestart = false) {
-    if (!selectedFile) return;
-    if (andRestart && printActive) {
-      ui.notify(i18n.t('restart_blocked_printing'), 'error');
-      return;
-    }
-    if (isPrinting && !(await ui.confirm(i18n.t('confirm_save_while_printing'), { danger: true }))) {
-      return;
-    }
+  function ask(question: Omit<Review, 'onanswer'>): Promise<ReviewAction | null> {
+    return new Promise((resolve) => {
+      review = {
+        ...question,
+        onanswer: (action) => {
+          review = null;
+          resolve(action);
+        },
+      };
+    });
+  }
 
+  /**
+   * Puts `text` into the open file: shows the changed lines, keeps a copy of what is on the printer
+   * now, writes, and restarts Klipper when the chosen button says so.
+   */
+  async function write(text: string, title: string, actions: ReviewAction[]) {
+    const path = selectedFile;
     saving = true;
     try {
-      const blob = new Blob([fileContent], { type: 'text/plain' });
-      const formData = new FormData();
-      formData.append('root', 'config');
-      formData.append('file', blob, selectedFile);
-
-      const res = await fetch(moonraker.apiUrl('/server/files/upload'), {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!res.ok) {
-        ui.notify(`${i18n.t('config_save_error')} (HTTP ${res.status})`, 'error');
-        return;
+      const raw = await readConfig(path);
+      const current = unixEol(raw);
+      let action: ReviewAction | null = actions[0];
+      if (current !== text) {
+        const warnings: string[] = [];
+        if (current !== loadedContent) warnings.push(i18n.t('config_changed_outside'));
+        if (isPrinting) warnings.push(i18n.t('confirm_save_while_printing'));
+        action = await ask({ title, before: current, after: text, warnings, actions });
+        if (!action) return;
+        await keepCopy(path, raw, rootFiles);
+        await writeConfig(path, raw.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text);
       }
-      isDirty = false;
-      if (andRestart) {
-        await moonraker.firmwareRestart();
-      } else {
-        ui.notify(i18n.t('config_saved', { name: selectedFile }), 'success');
-      }
+      show(path, text);
+      if (action.restart) await moonraker.firmwareRestart();
+      else ui.notify(i18n.t('config_saved', { name: path }), 'success');
+      void loadFileList();
     } catch (e) {
       ui.notify(`${i18n.t('config_save_error')}: ${errorMessage(e)}`, 'error');
     } finally {
       saving = false;
+    }
+  }
+
+  function saveFile(andRestart = false) {
+    if (!selectedFile || saving) return;
+    if (andRestart && printActive) {
+      ui.notify(i18n.t('restart_blocked_printing'), 'error');
+      return;
+    }
+    const label = i18n.t(andRestart ? 'save_and_restart' : 'save_config');
+    return write(fileContent, i18n.t('config_review_save', { name: selectedFile }), [{ label, restart: andRestart }]);
+  }
+
+  async function restoreCopy(copy: ConfigCopy) {
+    copiesOpen = false;
+    if (isDirty && !(await ui.confirm(i18n.t('confirm_discard_changes')))) return;
+    let text: string;
+    try {
+      text = unixEol(await readConfig(copy.path));
+    } catch (e) {
+      ui.notify(`${i18n.t('config_read_error')} ${copy.path}: ${errorMessage(e)}`, 'error');
+      return;
+    }
+    await write(text, i18n.t('config_review_restore', { name: selectedFile, date: when(copy.time) }), [
+      { label: i18n.t('config_restore'), restart: false },
+      { label: i18n.t('config_restore_restart'), restart: true, disabled: printActive },
+    ]);
+  }
+
+  function when(unix: number): string {
+    return new Date(unix * 1000).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function onEditorKeydown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      searchInput?.select();
     }
   }
 
@@ -138,6 +190,12 @@
     }
   });
 </script>
+
+{#if review}
+  {#await import('./ConfigReview.svelte') then { default: ConfigReview }}
+    <ConfigReview {...review} />
+  {/await}
+{/if}
 
 <div class="config-view">
   <div class="side">
@@ -175,6 +233,11 @@
       </div>
 
       <div class="editor-actions">
+        {#if copies.length}
+          <button class="btn btn-plain btn-sm" aria-expanded={copiesOpen} onclick={() => (copiesOpen = !copiesOpen)} title={i18n.t('config_copies_hint')}>
+            <Icon name="history" /> {i18n.t('config_copies', { count: copies.length })}
+          </button>
+        {/if}
         <button 
           class="btn btn-primary btn-sm" 
           disabled={saving || !isDirty || !selectedFile} 
@@ -194,15 +257,31 @@
       </div>
     </div>
 
+    {#if copiesOpen}
+      <div class="copies">
+        {#each copies as c (c.path)}
+          <button disabled={saving} onclick={() => restoreCopy(c)}>
+            <span>{when(c.time)}</span>
+            <span class="copy-name">{c.own ? 'Moonlite' : c.path}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
     {#if loadingContent}
       <div class="editor-loading">{i18n.t('loading_config')}</div>
     {:else}
-      <textarea
-        class="code-textarea"
-        bind:value={fileContent}
-        oninput={() => isDirty = true}
-        spellcheck="false"
-      ></textarea>
+      <div class="editor-area">
+        <EditorSearch text={fileContent} {editor} bind:input={searchInput} />
+        <textarea
+          class="code-textarea"
+          bind:this={editor}
+          bind:value={fileContent}
+          oninput={() => isDirty = true}
+          onkeydown={onEditorKeydown}
+          spellcheck="false"
+        ></textarea>
+      </div>
     {/if}
   </div>
 
@@ -380,6 +459,50 @@
     gap: 8px;
   }
 
+  .editor-area {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .copies {
+    flex: none;
+    max-height: 40%;
+    overflow-y: auto;
+    padding: 6px;
+    border-bottom: 1px solid #282a30;
+  }
+  .copies button {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    padding: 7px 10px;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    color: #d1d5db;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .copies button:hover:not(:disabled) {
+    background: #23252b;
+    color: #38bdf8;
+  }
+  .copies span:first-child {
+    flex: none;
+    min-width: 104px;
+  }
+  .copy-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9ca3af;
+  }
+
   .code-textarea {
     flex: 1;
     background: #111215;
@@ -388,7 +511,7 @@
     padding: 16px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.85rem;
-    line-height: 1.5;
+    line-height: 20px; /* whole pixels: EditorSearch measures places in a copy, fractions would add up */
     resize: none;
     outline: none;
     tab-size: 4;
@@ -413,6 +536,8 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+  .btn-plain { background: #23252b; color: #d1d5db; }
+  .btn-plain:hover:not(:disabled) { background: #2e323b; }
   .btn-primary { background: #0284c7; color: white; }
   .btn-primary:hover:not(:disabled) { background: #0369a1; }
   .btn-warning { background: #d97706; color: white; }
