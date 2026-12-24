@@ -10,7 +10,9 @@
   import ColumnPicker from './ColumnPicker.svelte';
   import MaterialTag from './MaterialTag.svelte';
   import PrintCount from './PrintCount.svelte';
+  import PhotoViewer from './PhotoViewer.svelte';
   import ThumbPreview from './ThumbPreview.svelte';
+  import { SvelteSet } from 'svelte/reactivity';
 
   interface HistoryThumbnail {
     width: number;
@@ -80,6 +82,7 @@
 
   // Optional table columns (preview, filename and actions are always shown).
   const columns = new ColumnSet('moonlite_cols_history', [
+    { id: 'photo', label: 'col_photo' },
     { id: 'status', label: 'col_status' },
     { id: 'date', label: 'col_date' },
     { id: 'prints', label: 'col_prints' },
@@ -89,7 +92,6 @@
     { id: 'filament', label: 'col_filament' },
     { id: 'slicer', label: 'col_slicer', visible: false },
   ]);
-  let colspan = $derived(3 + columns.count);
 
   // Chart Metric Toggle
   let chartMetric = $state<'filament' | 'time'>('filament');
@@ -184,6 +186,29 @@
     }
     return list;
   });
+
+  /** Photos that did not load, e.g. deleted from the printer. */
+  const missingPhotos = new SvelteSet<string>();
+  let openPhoto = $state<string | null>(null);
+
+  /** Photos a Moonraker plugin attached to the job (HelixScreen takes one when the print ends). */
+  function photosOf(job: HistoryJob): string[] {
+    const value = job.auxiliary_data?.find((a) => a.name === 'photos')?.value;
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter((path): path is string => typeof path === 'string' && path !== '')
+      .map((path) => moonraker.fileUrl('gcodes', path))
+      .filter((url) => !missingPhotos.has(url));
+  }
+
+  let photos = $derived(
+    filteredJobs.flatMap((job) =>
+      photosOf(job).map((url) => ({ url, title: job.filename, note: formatShortDate(job.end_time ?? job.start_time) })),
+    ),
+  );
+  /** Printers without such a plugin get no empty column. */
+  let showPhotos = $derived(columns.has('photo') && photos.length > 0);
+  let colspan = $derived(3 + columns.count - (columns.has('photo') && !showPhotos ? 1 : 0));
 
   // Calculate Status Counts & Donut Values from all recent jobs
   let statusBreakdown = $derived.by(() => {
@@ -291,6 +316,10 @@
     if (moonraker.connected) untrack(() => loadData());
   });
 </script>
+
+{#if openPhoto}
+  <PhotoViewer {photos} current={openPhoto} onselect={(url) => (openPhoto = url)} onclose={() => (openPhoto = null)} />
+{/if}
 
 <div class="history-page">
   <!-- TOP SECTION: MAISAIL-STYLE STATISTICS CARD -->
@@ -520,6 +549,7 @@
         <thead>
           <tr>
             <th class="th-preview">{i18n.t('col_preview')}</th>
+            {#if showPhotos}<th class="th-preview">{i18n.t('col_photo')}</th>{/if}
             <th class="th-filename">{i18n.t('col_filename')}</th>
             {#if columns.has('status')}<th class="th-status">{i18n.t('col_status')}</th>{/if}
             {#if columns.has('date')}<th class="th-date">{i18n.t('col_date')}</th>{/if}
@@ -558,6 +588,18 @@
                     <div class="thumb-placeholder"><Icon name="model" /></div>
                   {/if}
                 </td>
+
+                <!-- Photo of the finished part -->
+                {#if showPhotos}
+                {@const photo = photosOf(job).at(-1)}
+                <td class="td-preview">
+                  {#if photo}
+                    <button class="photo-btn" onclick={() => (openPhoto = photo)} title={i18n.t('photo_open')}>
+                      <img src={photo} alt={i18n.t('col_photo')} loading="lazy" onerror={() => missingPhotos.add(photo)} />
+                    </button>
+                  {/if}
+                </td>
+                {/if}
 
                 <!-- 2. Filename & Spool Tag -->
                 <td class="td-filename">
@@ -1160,6 +1202,28 @@
   .th-preview, .td-preview {
     width: 50px;
     text-align: center;
+  }
+
+  .photo-btn {
+    display: block;
+    width: 58px;
+    height: 44px;
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    background: #111215;
+    border: 1px solid #282a30;
+    border-radius: 6px;
+    cursor: zoom-in;
+  }
+  .photo-btn:hover {
+    border-color: #38bdf8;
+  }
+  .photo-btn img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .thumb-placeholder {

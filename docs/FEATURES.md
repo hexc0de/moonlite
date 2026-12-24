@@ -149,6 +149,8 @@ Placed at the bottom of Column 2 (under Fans and Macros):
   - Row items: 3D preview thumbnail, filename, status badge, start time, estimated vs actual duration with delta, filament usage, and slicer version.
   - 1-click **Reprint** (disabled when the file no longer exists) and **Delete** actions.
 
+* **Photos** (`PhotoViewer.svelte`): a column with the picture a Moonraker plugin attached to the job (`auxiliary_data` entry `photos`; HelixScreen takes one when a print ends). A click opens it large, ←/→ go through the jobs in the table. Without such pictures the column does not appear.
+
 ### 3.2. G-Code Files Tab (`src/lib/components/FilesTab.svelte`)
 * File manager for files stored in Klipper's `gcodes/` root (including subfolders); refreshes automatically when files change.
 * Search and sort by Date, Name, or Size.
