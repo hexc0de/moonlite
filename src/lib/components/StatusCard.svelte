@@ -104,7 +104,28 @@
     return totalLayers ? Math.min(layer, totalLayers) : layer;
   });
 
+  // Before the first extrusion START_PRINT heats, cleans and probes for several minutes.
+  let preparing = $derived(moonraker.isPrinting && !(print.print_duration > 0));
+  const PHASES = ['HOMING', 'HEATING_BED', 'HEATING_NOZZLE', 'BED_MESH', 'QGL', 'Z_TILT', 'CLEANING', 'PURGING'];
+  let phaseText = $derived.by(() => {
+    const { heater_bed: bed, extruder } = moonraker.state;
+    let phase = moonraker.startPhase ?? '';
+    if (!PHASES.includes(phase)) {
+      // The macros do not tell: what is heating can still be seen.
+      phase = bed.target - bed.temperature > 2 ? 'HEATING_BED' : extruder.target - extruder.temperature > 3 ? 'HEATING_NOZZLE' : '';
+    }
+    if (!phase) return '';
+    const heater = phase === 'HEATING_BED' ? bed : phase === 'HEATING_NOZZLE' ? extruder : null;
+    const temp = heater && heater.target > 0 ? ` ${Math.round(heater.temperature)} / ${Math.round(heater.target)} °C` : '';
+    return i18n.t(`phase_${phase.toLowerCase()}`) + temp;
+  });
+
+  // M117 texts of the macros. "Printing..." says nothing the card does not show already.
+  let message = $derived(moonraker.state.display_status.message?.trim() ?? '');
+  let showMessage = $derived(!!message && !(print.state === 'printing' && /^printing\W*$/i.test(message)));
+
   let stateLabel = $derived.by(() => {
+    if (preparing) return i18n.t('state_preparing');
     switch (print.state) {
       case 'printing': return i18n.t('state_printing');
       case 'paused': return i18n.t('state_paused');
@@ -219,6 +240,9 @@
       </div>
       <div class="header-status">
         <span class="status-name {stateColorClass}">{stateLabel}</span>
+        {#if preparing && phaseText}
+          <span class="phase">{phaseText}</span>
+        {/if}
         {#if print.state === 'printing' && remainingTime > 0}
           <span class="sub-eta">{i18n.t('stat_eta')}: {etaString}</span>
         {/if}
@@ -257,6 +281,18 @@
       {/if}
     </div>
   </div>
+
+  {#if print.state === 'error' && print.message}
+    <p class="printer-message error"><Icon name="alert" /> <span>{print.message}</span></p>
+  {/if}
+  {#if showMessage}
+    <p class="printer-message">
+      <Icon name="printer" /> <span>{message}</span>
+      <button onclick={() => moonraker.clearMessage()} title={i18n.t('message_clear')} aria-label={i18n.t('message_clear')}>
+        <Icon name="close" />
+      </button>
+    </p>
+  {/if}
 
   <!-- Also while idle: a pause left over from the last print would stop the next one. -->
   {#if isIdle}<LayerPause {currentLayer} {totalLayers} />{/if}
@@ -490,6 +526,12 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
+  @media (max-width: 400px) {
+    .status-name {
+      font-size: 0.78rem;
+      letter-spacing: 0;
+    }
+  }
 
   .state-printing { color: #38bdf8; }
   .state-paused { color: #f59e0b; }
@@ -501,6 +543,45 @@
     font-size: 0.72rem;
     color: #9ca3af;
     font-family: monospace;
+  }
+
+  .phase {
+    font-size: 0.78rem;
+    color: #d1d5db;
+  }
+
+  .printer-message {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 6px 10px;
+    background: #151619;
+    border: 1px solid #282a30;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: #d1d5db;
+  }
+  .printer-message span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .printer-message.error {
+    border-color: #7f1d1d;
+    color: #fca5a5;
+  }
+  .printer-message button {
+    flex: none;
+    display: flex;
+    padding: 4px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+  }
+  .printer-message button:hover {
+    color: #f3f4f6;
   }
 
   .header-actions {

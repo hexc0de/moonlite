@@ -56,11 +56,13 @@ Adapts dynamically based on Klipper's print state:
 * **Active Print Mode (`printing`, `paused`)**:
   - Displays the enlarged 3D render thumbnail (190px centered preview with drop shadow).
   - Displays circular progress percentage and estimated time of arrival (ETA). The time (`src/lib/printTime.ts`) is the slicer's estimate corrected by the median of the last 30 finished prints, plus the usual preparation before the first extrusion. Near the end the place in the file takes over, so the time left does not reach zero early.
+  - **Preparation**: until the first extrusion the card says what the printer is doing (homing, heating with the temperatures, cleaning, Z tilt, bed mesh). The step comes from HelixScreen's `HELIX_PHASE_…` macros (`_HELIX_STATE`); without them only the heating is recognised.
   - Displays layer progress (e.g. `Layer 72 of 201`; from `SET_PRINT_STATS_INFO` when the slicer emits it, otherwise estimated from Z), print speed %, and extrusion flow %.
   - **Parts on the bed** (`PartsMap.svelte`), when the file labels two or more objects (`EXCLUDE_OBJECT_DEFINE`, needs `[exclude_object]` in `printer.cfg`): a map of the bed and a list of the parts with the one being printed and the cancelled ones marked. A click on a part, after a confirmation, sends `EXCLUDE_OBJECT NAME=…` and the rest of the job goes on. For the last remaining part the whole print is cancelled instead, because Klipper would otherwise run the file to its end without printing. The section can be collapsed.
   - Header actions:
     - `⏸ Pause` when printing.
     - `▶️ Resume` and `⏹ Cancel Print` when paused.
+* **Messages of the printer**: the text of the last `M117` in every mode, with a button that clears it on the printer too, and Klipper's reason when a print ends with an error.
 * **Pause at a layer** (`LayerPause.svelte`): stops before a chosen layer or at the next one, to insert a nut or change the colour; with an `M600` macro it can start a filament change instead. It uses `SET_PAUSE_AT_LAYER` / `SET_PAUSE_NEXT_LAYER` of `mainsail.cfg` (hidden on printers without them), so it works with the page closed. A pause left over from the last print is also shown while idle, where it can be removed.
 * **Complete / Cancelled Mode**:
   - Displays 🧹 **Clear (Reset)** button: sends `SDCARD_RESET_FILE` to Klipper to return the interface to Standby mode.
