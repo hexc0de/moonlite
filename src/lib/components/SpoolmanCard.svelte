@@ -1,28 +1,29 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { moonraker } from '../moonraker.svelte';
+  import { settings } from '../settings.svelte';
   import { i18n } from '../i18n.svelte';
-  import { spoolFullWeight, spoolPercent, spoolRemainingWeight, spoolWeightLabel } from '../spoolWeight';
+  import SpoolPicker from './SpoolPicker.svelte';
+  import { spoolColor, spoolFullWeight, spoolPercent, spoolRemainingWeight, spoolWeightLabel } from '../spool';
 
   let spool = $derived(moonraker.spoolman.spool);
   let spoolId = $derived(moonraker.spoolman.spool_id);
   let loading = $derived(moonraker.spoolman.loading);
+  let available = $derived(moonraker.components?.includes('spoolman') ?? false);
 
-  let colorHex = $derived.by(() => {
-    if (spool?.filament?.color_hex) {
-      const hex = spool.filament.color_hex.trim();
-      return hex.startsWith('#') ? hex : `#${hex}`;
+  let picking = $state(false);
+
+  function togglePicking() {
+    // The list sits in the card body, so a collapsed card has to open first.
+    if (settings.isCollapsed('spoolman')) {
+      settings.toggleCollapsed('spoolman');
+      picking = true;
+      return;
     }
-    if (spool?.color_hex) {
-      const hex = spool.color_hex.trim();
-      return hex.startsWith('#') ? hex : `#${hex}`;
-    }
-    if (spool?.colors && spool.colors.length > 0) {
-      const c = spool.colors[0];
-      return `rgb(${c.r}, ${c.g}, ${c.b})`;
-    }
-    return '#f5f5f5';
-  });
+    picking = !picking;
+  }
+
+  let colorHex = $derived(spoolColor(spool));
 
   let remainingWeight = $derived(spoolRemainingWeight(spool));
 
@@ -55,17 +56,26 @@
         <span class="spool-id-badge font-mono">#{spoolId}</span>
       {/if}
     </div>
-    <button 
-      class="refresh-btn" 
-      onclick={() => moonraker.fetchSpoolmanData()} 
-      title={i18n.t('refresh')}
-      disabled={loading}
-    >
-      <span class:spin={loading}><Icon name="refresh" /></span>
-    </button>
+    <div class="header-actions">
+      {#if available}
+        <button class="refresh-btn" class:active={picking} onclick={togglePicking} title={i18n.t('spool_choose')}>
+          <Icon name={picking ? 'close' : 'edit'} />
+        </button>
+      {/if}
+      <button
+        class="refresh-btn"
+        onclick={() => moonraker.fetchSpoolmanData()}
+        title={i18n.t('refresh')}
+        disabled={loading}
+      >
+        <span class:spin={loading}><Icon name="refresh" /></span>
+      </button>
+    </div>
   </div>
 
-  {#if spoolId && spool}
+  {#if picking}
+    <SpoolPicker onclose={() => (picking = false)} />
+  {:else if spoolId && spool}
     <div class="spoolman-body">
       <!-- Mainsail-style Spool Info Banner -->
       <div class="spool-card-main">
@@ -149,6 +159,9 @@
     <div class="empty-spool">
       <span class="empty-icon"><Icon name="spool" /></span>
       <span class="empty-text">{i18n.t('spoolman_no_spool')}</span>
+      {#if available}
+        <button class="choose-btn" onclick={togglePicking}>{i18n.t('spool_choose')}</button>
+      {/if}
     </div>
   {/if}
 </div>
@@ -194,6 +207,29 @@
     padding: 2px 6px;
     border-radius: 4px;
     border: 1px solid #282a30;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .choose-btn {
+    padding: 6px 12px;
+    background: #151619;
+    border: 1px solid #282a30;
+    border-radius: 4px;
+    color: #38bdf8;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .choose-btn:hover {
+    border-color: #38bdf8;
+  }
+
+  .refresh-btn.active {
+    border-color: #38bdf8;
+    color: #38bdf8;
   }
 
   .refresh-btn {

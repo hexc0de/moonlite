@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { confirmAndPrint } from '../printStart';
   import { ui } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
   import ThumbPreview from './ThumbPreview.svelte';
@@ -170,9 +171,7 @@
 
   async function handleStartRecentPrint(filepath: string) {
     if (moonraker.isPrintActive) return;
-    if (await ui.confirm(i18n.t('confirm_reprint', { name: filepath }))) {
-      moonraker.startPrint(filepath);
-    }
+    await confirmAndPrint(filepath, i18n.t('confirm_reprint', { name: filepath }));
   }
 
   async function handleCancel() {
@@ -193,9 +192,7 @@
 
   async function handleReprint() {
     if (!print.filename) return;
-    if (await ui.confirm(i18n.t('confirm_reprint', { name: print.filename }))) {
-      moonraker.startPrint(print.filename);
-    }
+    await confirmAndPrint(print.filename, i18n.t('confirm_reprint', { name: print.filename }));
   }
 
   // Load once each time the printer becomes idle, (re)connects, or the file list changes.

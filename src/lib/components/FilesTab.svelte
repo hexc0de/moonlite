@@ -4,6 +4,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { moonraker, formatBytes, SYSTEM_LIMITS } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { confirmAndPrint } from '../printStart';
   import { ui, errorMessage } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
   import { ColumnSet } from '../columns.svelte';
@@ -175,9 +176,7 @@
       ui.notify(i18n.t('print_already_running'), 'error');
       return;
     }
-    if (await ui.confirm(i18n.t('confirm_print_start', { name: filename }))) {
-      if (await moonraker.startPrint(filename)) onPrintStarted?.();
-    }
+    if (await confirmAndPrint(filename, i18n.t('confirm_print_start', { name: filename }))) onPrintStarted?.();
   }
 
   async function deleteFile(filename: string) {

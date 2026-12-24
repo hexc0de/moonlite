@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
+  import { confirmAndPrint } from '../printStart';
   import { ui, errorMessage } from '../ui.svelte';
   import { printCounts } from '../printCounts.svelte';
   import { ColumnSet } from '../columns.svelte';
@@ -265,11 +266,9 @@
   }
 
   async function handleReprint(filename: string) {
-    if (await ui.confirm(i18n.t('confirm_reprint', { name: filename }))) {
-      if (await moonraker.startPrint(filename)) {
-        ui.notify(i18n.t('print_started', { name: filename }), 'success');
-        onPrintStarted?.();
-      }
+    if (await confirmAndPrint(filename, i18n.t('confirm_reprint', { name: filename }))) {
+      ui.notify(i18n.t('print_started', { name: filename }), 'success');
+      onPrintStarted?.();
     }
   }
 

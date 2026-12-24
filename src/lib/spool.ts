@@ -30,6 +30,25 @@ export function formatSpoolWeight(grams: number): string {
   return grams >= 1000 ? `${parseFloat((grams / 1000).toFixed(2))}kg` : `${grams}g`;
 }
 
+/** CSS colour of the filament; near-white when the spool has none. */
+export function spoolColor(spool: SpoolData | null | undefined): string {
+  const hex = (spool?.filament?.color_hex || spool?.color_hex)?.trim();
+  if (hex) return hex.startsWith('#') ? hex : `#${hex}`;
+  const c = spool?.colors?.[0];
+  return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : '#f5f5f5';
+}
+
+/** "PLA+" and "PLA-CF" → "PLA": enough to tell PLA from PETG. */
+const materialFamily = (material: string) => material.trim().toUpperCase().match(/^[A-Z]+/)?.[0] ?? '';
+
+/** False only when both materials are known and differ. `sliced` may list several ("PLA;PETG"). */
+export function sameMaterial(sliced: string | undefined, spool: string | undefined): boolean {
+  const mine = materialFamily(spool ?? '');
+  const wanted = (sliced ?? '').split(/[;,]/).map(materialFamily).filter(Boolean);
+  if (!mine || wanted.length === 0) return true;
+  return wanted.some((w) => w.startsWith(mine) || mine.startsWith(w));
+}
+
 /** Card subtitle part: "999g / 1kg", or just "999g" when the full weight is unknown. */
 export function spoolWeightLabel(spool: SpoolData | null | undefined): string {
   const remaining = spoolRemainingWeight(spool);

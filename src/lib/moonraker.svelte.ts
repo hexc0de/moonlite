@@ -189,6 +189,8 @@ export interface SpoolData {
   /** Net filament weight of a new spool (Spoolman 1.x). */
   net_weight?: number;
   remaining_length?: number;
+  /** ISO date of the last extrusion from this spool. */
+  last_used?: string | null;
   used_length?: number;
   used_weight?: number;
 }
@@ -1238,6 +1240,28 @@ class MoonrakerClient {
 
   // --- Spoolman ---------------------------------------------------------------
 
+  /** Spoolman's REST API through Moonraker. v2 proxy responses wrap the payload in { response, error }. */
+  private async spoolmanGet(path: string): Promise<any> {
+    const res = await this.request(
+      'server.spoolman.proxy',
+      { request_method: 'GET', path },
+      { verb: 'POST', path: '/server/spoolman/proxy' },
+    );
+    return res?.response ?? res?.result ?? res;
+  }
+
+  /** All spools that are not archived. Throws when Spoolman cannot be reached. */
+  async fetchSpools(): Promise<SpoolData[]> {
+    const list = await this.spoolmanGet('/v1/spool');
+    if (!Array.isArray(list)) throw new Error('Spoolman: unexpected answer');
+    return list;
+  }
+
+  /** Moonraker books used filament on the active spool; null = on none. It answers with notify_active_spool_set. */
+  setActiveSpool(id: number | null) {
+    return this.action(`Active spool: ${id ?? '-'}`, 'server.spoolman.post_spool_id', id === null ? {} : { spool_id: id });
+  }
+
   async fetchSpoolmanData() {
     this.spoolman.loading = true;
     try {
@@ -1256,15 +1280,8 @@ class MoonrakerClient {
       }
 
       this.spoolman.spool_id = spoolId;
-      const spoolObj = await this.request(
-        'server.spoolman.proxy',
-        { request_method: 'GET', path: `/v1/spool/${spoolId}` },
-        { verb: 'POST', path: '/server/spoolman/proxy' },
-      );
-      if (spoolObj) {
-        // v2 proxy responses wrap the payload in { response, error }
-        this.spoolman.spool = spoolObj.response ?? spoolObj.result ?? spoolObj;
-      }
+      const spool = await this.spoolmanGet(`/v1/spool/${spoolId}`);
+      if (spool) this.spoolman.spool = spool;
     } catch (e) {
       console.warn('Spoolman fetch error:', e);
     } finally {
