@@ -9,6 +9,8 @@
   import { printers, LOCAL_ID } from './lib/printers.svelte';
   import { plugins, loadTab, isPluginTab, PLUGIN_TABS, type PluginTabId } from './lib/plugins.svelte';
   import PendingConfigBanner from './lib/components/PendingConfigBanner.svelte';
+  import Uploads from './lib/components/Uploads.svelte';
+  import { uploads } from './lib/uploads.svelte';
   import Dialogs from './lib/components/Dialogs.svelte';
   import { i18n } from './lib/i18n.svelte';
   import { ui } from './lib/ui.svelte';
@@ -60,12 +62,13 @@
   });
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
-    if (ui.configDirty) e.preventDefault();
+    if (ui.configDirty || uploads.current) e.preventDefault();
   }
 </script>
 
 <svelte:window onbeforeunload={onBeforeUnload} />
 <Dialogs />
+<Uploads />
 <SettingsDialog onCustomize={customizeDashboard} />
 
 <div class="mainsail-layout">

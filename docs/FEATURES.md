@@ -79,7 +79,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 
 ### 2.3. TempCard (`src/lib/components/TempCard.svelte`)
 * Monitors Extruder, Heater Bed, and every `temperature_sensor` / `temperature_host` the printer defines.
-* Preset buttons per heater, `PLA (210/60)`, `PETG (235/75)` and `ABS (250/105)` by default, and `OFF`. The pencil opens an editor for names and temperatures (a heater left empty gets no button); the presets are stored with the other settings and are the same for all printers.
+* Preset buttons per heater, `PLA (210/60)`, `PETG (235/75)` and `ABS (250/105)` by default, and `OFF`. The pencil in the card header opens an editor for names and temperatures (a heater left empty gets no button); the presets are stored with the other settings and are the same for all printers.
 * **Canvas Chart**:
   - 60 samples taken every 2 seconds (≈ 2 minutes of history).
   - Direct 2D canvas drawing, sharp on HiDPI screens.
@@ -152,7 +152,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * File manager for files stored in Klipper's `gcodes/` root (including subfolders); refreshes automatically when files change.
 * Search and sort by Date, Name, or Size.
 * Cards view with 3D model thumbnails, slicer tags, and direct print/delete actions.
-* Upload G-code files via the file picker.
+* Upload several G-code files at once with the button, or drop them anywhere on the page, on every tab (`src/lib/uploads.svelte.ts`, `Uploads.svelte`). Files go one after another with a progress bar and a cancel button; a refusal of Moonraker (e.g. the file is being printed) is shown with its reason.
 
 ### 3.3. Bed Mesh Visualizer (`src/lib/components/BedMeshTab.svelte`)
 * 2D heatmap of the probed mesh (back of the bed at the top) with min/max/variance.

@@ -6,6 +6,7 @@
   import { i18n } from '../i18n.svelte';
   import { confirmAndPrint } from '../printStart';
   import { ui, errorMessage } from '../ui.svelte';
+  import { GCODE_EXT, uploads } from '../uploads.svelte';
   import { printCounts } from '../printCounts.svelte';
   import { ColumnSet } from '../columns.svelte';
   import ColumnPicker from './ColumnPicker.svelte';
@@ -33,8 +34,6 @@
   /** Called after a print was started successfully (the app switches to the dashboard). */
   let { onPrintStarted }: { onPrintStarted?: () => void } = $props();
 
-  const GCODE_EXT = /\.(gcode|gco|g)$/i;
-
   // Optional table columns (preview, filename and actions are always shown).
   const columns = new ColumnSet('moonlite_cols_files', [
     { id: 'prints', label: 'col_prints' },
@@ -50,7 +49,6 @@
 
   let files = $state<GcodeFile[]>([]);
   let loading = $state(false);
-  let uploading = $state(false);
   let searchQuery = $state('');
   let sortBy = $state<'date' | 'name' | 'size' | 'prints'>('date');
   let printActive = $derived(moonraker.isPrintActive);
@@ -275,33 +273,10 @@
     if (failed > 0) ui.notify(i18n.t('delete_failed_many', { count: failed, error: lastError }), 'error');
   }
 
-  async function handleFileUpload(e: Event) {
+  function handleFileUpload(e: Event) {
     const input = e.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
-
-    const file = input.files[0];
-    const formData = new FormData();
-    formData.append('root', 'gcodes');
-    formData.append('file', file, file.name);
-
-    uploading = true;
-    try {
-      const res = await fetch(moonraker.apiUrl('/server/files/upload'), {
-        method: 'POST',
-        body: formData
-      });
-      if (res.ok) {
-        ui.notify(i18n.t('upload_done', { name: file.name }), 'success');
-        await loadFiles();
-      } else {
-        ui.notify(`${i18n.t('upload_failed')} (HTTP ${res.status})`, 'error');
-      }
-    } catch (err) {
-      ui.notify(`${i18n.t('upload_failed')}: ${errorMessage(err)}`, 'error');
-    } finally {
-      uploading = false;
-      input.value = '';
-    }
+    if (input.files) uploads.add(input.files);
+    input.value = '';
   }
 </script>
 
@@ -327,9 +302,9 @@
 
       <ColumnPicker {columns} />
 
-      <label class="btn btn-primary btn-upload" class:busy={uploading}>
-        <Icon name="upload" /> {uploading ? i18n.t('uploading') : i18n.t('upload_gcode')}
-        <input type="file" accept=".gcode,.gco,.g" disabled={uploading} onchange={handleFileUpload} style="display:none" />
+      <label class="btn btn-primary btn-upload" title={i18n.t('hint_upload_drop')}>
+        <Icon name="upload" /> {i18n.t('upload_gcode')}
+        <input type="file" accept=".gcode,.gco,.g" multiple onchange={handleFileUpload} style="display:none" />
       </label>
 
       <button class="btn btn-secondary btn-icon" onclick={loadFiles} title={i18n.t('refresh')}>
@@ -497,10 +472,6 @@
 </div>
 
 <style>
-  .btn-upload.busy {
-    opacity: 0.6;
-    pointer-events: none;
-  }
 
   .files-view {
     display: flex;
