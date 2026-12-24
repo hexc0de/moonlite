@@ -529,10 +529,11 @@
 
   .search-box {
     flex: 1;
-    min-width: 250px;
+    min-width: min(250px, 100%);
   }
 
   .input-search {
+    box-sizing: border-box;
     width: 100%;
     background: #121316;
     border: 1px solid #374151;
@@ -548,12 +549,14 @@
 
   .actions-right {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
   }
 
   .sort-selector {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     font-size: 0.8rem;

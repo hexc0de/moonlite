@@ -314,8 +314,26 @@
     overflow: hidden;
   }
 
+  /* The file list moves above the editor when both do not fit side by side. */
+  @media (max-width: 760px) {
+    .config-view {
+      flex-direction: column;
+      height: auto;
+    }
+    .sidebar {
+      width: auto;
+      max-height: 220px;
+    }
+    .editor-pane {
+      flex: none;
+      height: 75vh;
+    }
+  }
+
   .editor-toolbar {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     justify-content: space-between;
     align-items: center;
     padding: 10px 16px;
@@ -343,6 +361,7 @@
 
   .editor-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 

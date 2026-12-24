@@ -246,8 +246,10 @@
 
   .card-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 6px 8px;
     margin-bottom: 12px;
   }
 
@@ -336,6 +338,7 @@
 
   .home-actions-bar {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 12px;
   }
@@ -485,6 +488,11 @@
       grid-template-columns: repeat(4, 1fr);
     }
   }
+  @container (max-width: 190px) {
+    .zoffset-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
 
   .z-btn {
     background: #1e2025;
@@ -526,6 +534,7 @@
 
   .slider {
     width: 100%;
+    margin: 0;
     accent-color: #38bdf8;
     cursor: pointer;
   }

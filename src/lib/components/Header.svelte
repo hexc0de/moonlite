@@ -302,6 +302,30 @@
   }
   .btn-danger { background: #dc2626; color: white; }
   .btn-danger:hover { background: #b91c1c; }
+  @media (max-width: 560px) {
+    .header {
+      padding: 10px 12px;
+    }
+    .connection-status {
+      flex-wrap: wrap;
+    }
+    /* The emergency stop gets a line of its own, always whole on the screen. */
+    .right-actions {
+      flex-wrap: wrap;
+      width: 100%;
+      gap: 8px;
+    }
+    .safety-toggle {
+      flex: 1;
+      justify-content: center;
+    }
+    .btn-danger {
+      flex: 1 0 100%;
+      justify-content: center;
+      padding-block: 9px;
+    }
+  }
+
   .estop-target {
     max-width: 120px;
     overflow: hidden;

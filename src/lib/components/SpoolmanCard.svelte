@@ -178,13 +178,16 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 12px;
   }
 
   .title-with-icon {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
+    min-width: 0;
   }
 
   .spool-icon {
@@ -210,6 +213,7 @@
   }
 
   .header-actions {
+    flex: none;
     display: flex;
     gap: 6px;
   }

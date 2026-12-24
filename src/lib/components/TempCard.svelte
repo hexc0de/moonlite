@@ -352,8 +352,10 @@
 
   .card-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 6px 8px;
     margin-bottom: 10px;
   }
 
@@ -397,6 +399,7 @@
   }
 
   .cooldown-btn {
+    white-space: nowrap;
     background: rgba(56, 189, 248, 0.1);
     border: 1px solid rgba(56, 189, 248, 0.3);
     color: #38bdf8;
@@ -413,6 +416,7 @@
   }
 
   .temp-table-wrapper {
+    container-type: inline-size;
     overflow-x: auto;
     margin-bottom: 10px;
   }
@@ -525,6 +529,43 @@
     cursor: not-allowed;
   }
 
+  /* The target fields have to stay in view: tighten the table, then drop the power column. */
+  @container (max-width: 400px) {
+    .temp-table th,
+    .temp-table td {
+      padding-inline: 3px;
+    }
+    .temp-table th {
+      font-size: 0.68rem;
+    }
+    .compact-input {
+      width: 44px;
+      appearance: textfield;
+    }
+    .compact-input::-webkit-inner-spin-button {
+      display: none;
+    }
+  }
+  @container (max-width: 320px) {
+    .temp-table .col-state,
+    .btn-clear {
+      display: none;
+    }
+  }
+  @container (max-width: 250px) {
+    .temp-table .col-name {
+      font-size: 0.75rem;
+      overflow-wrap: anywhere;
+    }
+    .temp-table .col-curr strong {
+      font-size: 0.8rem;
+    }
+    .icon-heater,
+    .icon-sensor {
+      display: none;
+    }
+  }
+
   .presets-row {
     display: flex;
     flex-direction: column;
@@ -579,6 +620,8 @@
 
   .chart-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;

@@ -138,8 +138,10 @@
 
   .card-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 10px;
   }
 
@@ -167,8 +169,9 @@
 
   .header-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
   }
 
   .autoscroll-label {
@@ -249,10 +252,9 @@
 
   .quick-pills {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin: 8px 0;
-    overflow-x: auto;
-    padding-bottom: 2px;
   }
 
   .pill {
@@ -280,6 +282,7 @@
 
   .gcode-input {
     flex: 1;
+    min-width: 0;
     background: #151619;
     border: 1px solid #374151;
     color: #f3f4f6;

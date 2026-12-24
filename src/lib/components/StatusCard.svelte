@@ -363,49 +363,52 @@
       <PartsMap />
     {/if}
 
-    <!-- Telemetry Grid 1: Print Metrics -->
-    <div class="telemetry-grid">
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_speed')}</span>
-        <span class="stat-val font-mono">{Math.round((moonraker.state.gcode_move?.speed_factor || 1) * 100)}%</span>
+    <div class="telemetry">
+      <!-- Telemetry Grid 1: Print Metrics -->
+      <div class="telemetry-grid">
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_speed')}</span>
+          <span class="stat-val font-mono">{Math.round((moonraker.state.gcode_move?.speed_factor || 1) * 100)}%</span>
+        </div>
+        <div class="stat-cell" title={i18n.t('flow_hint')}>
+          <span class="stat-label">{i18n.t('stat_flow')}</span>
+          <span class="stat-val font-mono">{volumetricFlow.toFixed(1)} mm³/s</span>
+          <span class="stat-sub font-mono">{Math.round((moonraker.state.gcode_move?.extrude_factor || 1) * 100)}%</span>
+        </div>
+        <div class="stat-cell" title={filamentHint}>
+          <span class="stat-label">{i18n.t('stat_filament')}</span>
+          <span class="stat-val font-mono">{(print.filament_used / 1000).toFixed(2)} m</span>
+          {#if filamentUsedWeight !== null}
+            <span class="stat-sub font-mono">{Math.round(filamentUsedWeight)} / {Math.round(print.filament_weight_total ?? 0)} g</span>
+          {:else if print.filament_total}
+            <span class="stat-sub font-mono">/ {(print.filament_total / 1000).toFixed(2)} m</span>
+          {/if}
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_layer')}</span>
+          <span class="stat-val font-mono">{currentLayer}</span>
+          <span class="stat-sub font-mono">{i18n.t('stat_layer_of')} {totalLayers || '—'}</span>
+        </div>
       </div>
-      <div class="stat-cell" title={i18n.t('flow_hint')}>
-        <span class="stat-label">{i18n.t('stat_flow')}</span>
-        <span class="stat-val font-mono">{volumetricFlow.toFixed(1)} mm³/s</span>
-        <span class="stat-sub font-mono">{Math.round((moonraker.state.gcode_move?.extrude_factor || 1) * 100)}%</span>
-      </div>
-      <div class="stat-cell" title={filamentHint}>
-        <span class="stat-label">{i18n.t('stat_filament')}</span>
-        <span class="stat-val font-mono">{(print.filament_used / 1000).toFixed(2)} m</span>
-        {#if filamentUsedWeight !== null}
-          <span class="stat-sub font-mono">{Math.round(filamentUsedWeight)} / {Math.round(print.filament_weight_total ?? 0)} g</span>
-        {:else if print.filament_total}
-          <span class="stat-sub font-mono">/ {(print.filament_total / 1000).toFixed(2)} m</span>
-        {/if}
-      </div>
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_layer')}</span>
-        <span class="stat-val font-mono">{currentLayer} {i18n.t('stat_layer_of')} {totalLayers || '—'}</span>
-      </div>
-    </div>
 
-    <!-- Telemetry Grid 2: Time Readouts -->
-    <div class="telemetry-grid time-grid">
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_elapsed')}</span>
-        <span class="stat-val font-mono">{formatDigitalTime(print.print_duration)}</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_remaining')}</span>
-        <span class="stat-val font-mono highlight-cyan">{remainingTime > 0 ? formatDigitalTime(remainingTime) : '—'}</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_total_est')}</span>
-        <span class="stat-val font-mono">{print.estimated_time > 0 ? formatDigitalTime(print.estimated_time) : formatDigitalTime(print.total_duration)}</span>
-      </div>
-      <div class="stat-cell">
-        <span class="stat-label">{i18n.t('stat_eta')}</span>
-        <span class="stat-val font-mono highlight-amber">{etaString}</span>
+      <!-- Telemetry Grid 2: Time Readouts -->
+      <div class="telemetry-grid time-grid">
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_elapsed')}</span>
+          <span class="stat-val font-mono">{formatDigitalTime(print.print_duration)}</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_remaining')}</span>
+          <span class="stat-val font-mono highlight-cyan">{remainingTime > 0 ? formatDigitalTime(remainingTime) : '—'}</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_total_est')}</span>
+          <span class="stat-val font-mono">{print.estimated_time > 0 ? formatDigitalTime(print.estimated_time) : formatDigitalTime(print.total_duration)}</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{i18n.t('stat_eta')}</span>
+          <span class="stat-val font-mono highlight-amber">{etaString}</span>
+        </div>
       </div>
     </div>
   {/if}
@@ -423,6 +426,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 12px;
   }
 
@@ -430,9 +434,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
   }
 
   .circle-progress {
+    flex: none;
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -462,6 +468,8 @@
   }
 
   .header-status {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
   }
@@ -750,6 +758,10 @@
     transition: width 0.3s ease;
   }
 
+  .telemetry {
+    container-type: inline-size;
+  }
+
   .telemetry-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -765,6 +777,15 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+
+  @container (max-width: 345px) {
+    .telemetry-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .telemetry-grid span {
+      white-space: normal;
+    }
   }
 
   .stat-label {

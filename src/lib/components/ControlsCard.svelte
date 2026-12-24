@@ -252,11 +252,13 @@
 
   .slider {
     flex: 1;
+    min-width: 0;
     accent-color: #38bdf8;
     cursor: pointer;
   }
 
   .step-btn {
+    flex: none;
     background: #23252b;
     border: 1px solid #374151;
     color: #f3f4f6;
@@ -351,12 +353,15 @@
 
   .btn-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     flex: 1;
+    min-width: 0;
   }
 
   .pill-btn {
     flex: 1;
+    white-space: nowrap;
     background: #1e2025;
     border: 1px solid #282a30;
     color: #9ca3af;

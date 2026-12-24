@@ -16,7 +16,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 
 * **Leak-Resistant Visuals**: Native HTML5 Canvas for temperature curves (bounded 60-sample buffer) and plain SVG for the status donut and activity charts. No Chart.js, no ApexCharts, no D3.js.
 * **On-Demand Camera**: The camera is off by default. When turned on it either refreshes a JPEG snapshot every 2 seconds or shows the live MJPEG stream.
-* **Tiny Footprint**: The JS loaded at start is **~80 kB gzipped**; plugins (camera, Spoolman, system, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
+* **Tiny Footprint**: The JS loaded at start is **~95 kB gzipped**; plugins (camera, Spoolman, system, history, bed mesh, calibration) are separate chunks loaded only when enabled and shown.
 
 ---
 

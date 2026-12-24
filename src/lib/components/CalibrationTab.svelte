@@ -342,10 +342,11 @@
 
   @container (max-width: 300px) {
     .bed {
-      padding-inline: 32px;
+      padding-inline: 28px;
     }
     .screw {
-      width: 56px;
+      width: 48px;
+      padding-inline: 2px;
     }
     .turn {
       font-size: 0.75rem;

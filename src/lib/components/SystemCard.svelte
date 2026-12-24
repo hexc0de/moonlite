@@ -160,6 +160,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 8px;
   }
 
@@ -228,7 +229,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(36px, 72px) minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     padding: 4px 0;

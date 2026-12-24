@@ -793,7 +793,7 @@
 
   @media (max-width: 1100px) {
     .stats-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -812,6 +812,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     font-size: 0.82rem;
   }
 
@@ -842,6 +843,8 @@
 
   .donut-chart-box {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 16px;
   }
@@ -904,6 +907,8 @@
 
   .chart-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 8px;
@@ -947,6 +952,7 @@
   }
 
   .bars-flex {
+    container-type: inline-size;
     width: 100%;
     display: flex;
     align-items: flex-end;
@@ -957,6 +963,7 @@
 
   .bar-col {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -993,6 +1000,13 @@
     font-size: 0.65rem;
     color: #6b7280;
     white-space: nowrap;
+  }
+  @container (max-width: 260px) {
+    .bar-label {
+      font-size: 0.55rem;
+      white-space: normal;
+      text-align: center;
+    }
   }
 
   .chart-empty {
@@ -1036,6 +1050,7 @@
   }
 
   .table-controls {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1043,6 +1058,8 @@
   }
 
   .search-box {
+    flex: 0 1 300px;
+    min-width: 0;
     position: relative;
     display: flex;
     align-items: center;
@@ -1063,7 +1080,8 @@
     color: #f3f4f6;
     font-size: 0.82rem;
     padding: 6px 28px 6px 30px;
-    width: 240px;
+    box-sizing: border-box;
+    width: 100%;
     transition: all 0.15s ease;
   }
   .search-input:focus {
@@ -1083,6 +1101,7 @@
 
   .filter-pills {
     display: flex;
+    flex-wrap: wrap;
     background: #151619;
     border: 1px solid #282a30;
     border-radius: 6px;

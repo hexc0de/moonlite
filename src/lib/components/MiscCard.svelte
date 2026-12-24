@@ -132,8 +132,10 @@
 
   .misc-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 8px 12px;
     background: #151619;
     padding: 8px 12px;
     border-radius: 6px;
@@ -149,19 +151,27 @@
     font-weight: 500;
   }
 
+  /* Beside the label while there is room, else on a line of its own. */
   .fan-control-group {
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 260px;
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
   .fan-slider {
-    width: 110px;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
     accent-color: #38bdf8;
     cursor: pointer;
   }
 
   .step-btn {
+    flex: none;
     background: #23252b;
     border: 1px solid #374151;
     color: #f3f4f6;
@@ -188,6 +198,10 @@
     text-align: right;
   }
 
+  .toggle-wrapper {
+    margin-left: auto;
+  }
+
   .switch-btn {
     background: #23252b;
     border: 1px solid #374151;
@@ -207,12 +221,13 @@
   }
 
   .misc-grid-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
   .stat-cell {
+    flex: 1 1 96px;
     background: #151619;
     border: 1px solid #282a30;
     border-radius: 6px;
