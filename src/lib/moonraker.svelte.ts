@@ -377,6 +377,9 @@ class MoonrakerClient {
 
   private gcodeListeners = new Set<(text: string) => void>();
   private historyListeners = new Set<(event: { action: string; job?: any }) => void>();
+  /** systemd unit of Klipper; differs on hosts with several printers. */
+  private klipperService = 'klipper';
+
   private objects: PeripheralObjects = { light: null, heaterFan: null, controllerFan: null, filamentSensor: null };
   private reqId = 1;
   private pending = new Map<
@@ -746,7 +749,7 @@ class MoonrakerClient {
         this.state.klippy = 'shutdown';
         this.state.klippyMessage = '';
         this.addLog('Klippy: shutdown', 'err');
-        this.scheduleKlippyRetry();
+        this.initKlippy(); // brings the reason
         break;
       case 'notify_klippy_disconnected':
         this.state.klippy = 'disconnected';
@@ -882,6 +885,7 @@ class MoonrakerClient {
     }
     const s = sys?.system_info;
     if (s) {
+      this.klipperService = s.instance_ids?.klipper || 'klipper';
       this.system.info.arch = [s.cpu_info?.processor, s.cpu_info?.bits].filter(Boolean).join(', ') || undefined;
       this.system.info.cores = s.cpu_info?.cpu_count;
       this.system.info.distro = s.distribution?.name;
@@ -1061,13 +1065,18 @@ class MoonrakerClient {
 
   // --- Print state helpers ----------------------------------------------------
 
+  /** Klipper stopped (emergency stop, an error, a crash). Its last print state stays, but the job is lost. */
+  get klippyDown(): boolean {
+    return this.connected && ['shutdown', 'error', 'disconnected'].includes(this.state.klippy);
+  }
+
   get isPrinting(): boolean {
-    return this.state.print.state === 'printing';
+    return this.state.print.state === 'printing' && !this.klippyDown;
   }
 
   /** Printing or paused: a job is loaded and would be lost by restarts/motor-off. */
   get isPrintActive(): boolean {
-    return this.state.print.state === 'printing' || this.state.print.state === 'paused';
+    return (this.state.print.state === 'printing' || this.state.print.state === 'paused') && !this.klippyDown;
   }
 
   /** Manual moves/extrusion: allowed while paused (e.g. to inspect), not while printing. */
@@ -1103,12 +1112,19 @@ class MoonrakerClient {
     }
   }
 
-  private async action(label: string, method: string, params: Record<string, any> = {}): Promise<boolean> {
+  private async action(
+    label: string,
+    method: string,
+    params: Record<string, any> = {},
+    opts: { timeoutMs?: number; dropsConnection?: boolean } = {},
+  ): Promise<boolean> {
     this.addLog(label, 'out');
     try {
-      await this.call(method, params);
+      await this.call(method, params, opts.timeoutMs);
       return true;
     } catch (e) {
+      // A reboot may cut its own answer off.
+      if (opts.dropsConnection && !this.isWsOpen) return true;
       this.reportError(e);
       return false;
     }
@@ -1213,13 +1229,32 @@ class MoonrakerClient {
     return this.sendGcode(script);
   }
 
-  /** FIRMWARE_RESTART aborts a loaded job, so it is refused while printing or paused. */
+  /** Restarts and power-offs abort a loaded job, so they are refused while printing or paused. */
+  private refusedForPrint(): boolean {
+    if (this.isPrintActive) ui.notify(i18n.t('power_blocked'), 'error');
+    return this.isPrintActive;
+  }
+
+  /** Klipper and its MCUs start again; also the way out of a shutdown or a config error. */
   async firmwareRestart() {
-    if (this.isPrintActive) {
-      ui.notify(i18n.t('restart_blocked_printing'), 'error');
-      return false;
-    }
-    return this.sendGcode('FIRMWARE_RESTART');
+    if (this.refusedForPrint()) return false;
+    return this.action('FIRMWARE_RESTART', 'printer.firmware_restart', {}, { timeoutMs: 0 });
+  }
+
+  /** For a Klipper process that is not running, so it cannot take commands. */
+  async restartKlipperService() {
+    if (this.refusedForPrint()) return false;
+    return this.action('Restart the Klipper service', 'machine.services.restart', { service: this.klipperService });
+  }
+
+  async rebootHost() {
+    if (this.refusedForPrint()) return false;
+    return this.action('Reboot the host', 'machine.reboot', {}, { dropsConnection: true });
+  }
+
+  async shutdownHost() {
+    if (this.refusedForPrint()) return false;
+    return this.action('Shut down the host', 'machine.shutdown', {}, { dropsConnection: true });
   }
 
   cooldown() {

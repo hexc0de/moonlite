@@ -212,7 +212,7 @@
     </div>
     
     <div class="header-actions">
-      {#if print.state === 'printing' || print.state === 'paused'}
+      {#if moonraker.isPrintActive}
         {#if print.state === 'printing'}
           <button class="btn-action btn-pause" onclick={() => moonraker.pausePrint()} title={i18n.t('pause_print')}>
             <Icon name="pause" />

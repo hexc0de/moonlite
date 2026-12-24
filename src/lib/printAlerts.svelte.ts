@@ -55,6 +55,7 @@ class PrintAlerts {
   get title(): string {
     const name = printers.multiple ? `${printers.current.name} · Moonlite` : 'Moonlite';
     if (!moonraker.connected) return name;
+    if (['shutdown', 'error'].includes(moonraker.state.klippy)) return `⚠ ${name}`;
     const print = moonraker.state.print;
     const left = remainingSeconds(print);
     switch (print.state) {

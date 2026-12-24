@@ -8,6 +8,7 @@
   import { moonraker } from './lib/moonraker.svelte';
   import { printers, LOCAL_ID } from './lib/printers.svelte';
   import { plugins, loadTab, isPluginTab, PLUGIN_TABS, type PluginTabId } from './lib/plugins.svelte';
+  import KlippyBanner from './lib/components/KlippyBanner.svelte';
   import PendingConfigBanner from './lib/components/PendingConfigBanner.svelte';
   import Uploads from './lib/components/Uploads.svelte';
   import { uploads } from './lib/uploads.svelte';
@@ -152,9 +153,7 @@
         {/if}
       </div>
     {:else if moonraker.connected && moonraker.state.klippy !== 'ready'}
-      <div class="banner-warning">
-        <Icon name="alert" /> Klippy: {moonraker.state.klippy}{moonraker.state.klippyMessage ? ` — ${moonraker.state.klippyMessage}` : ''}
-      </div>
+      <KlippyBanner />
     {/if}
     <PendingConfigBanner />
 
@@ -355,17 +354,6 @@
     font-weight: 500;
     text-align: center;
     border-bottom: 1px solid #991b1b;
-  }
-
-  .banner-warning {
-    background: #713f12;
-    color: #fde68a;
-    padding: 10px 20px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    text-align: center;
-    border-bottom: 1px solid #a16207;
-    white-space: pre-wrap;
   }
 
   /* 3-Column Grid with Mainsail-style balanced side margins on wide screens */

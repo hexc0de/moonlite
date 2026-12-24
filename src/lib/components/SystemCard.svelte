@@ -4,6 +4,7 @@
   import { moonraker, formatBytes, SYSTEM_LIMITS } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { storageGet, storageSet } from '../storage';
+  import PowerButtons from './PowerButtons.svelte';
 
   /** detailsOpen: always show versions (Configuration tab), without the expand toggle. */
   let { detailsOpen = false }: { detailsOpen?: boolean } = $props();
@@ -13,6 +14,7 @@
   let expandedPref = $state(storageGet(EXPANDED_KEY) === '1');
   let expanded = $derived(detailsOpen || expandedPref);
   let sys = $derived(moonraker.system);
+  let powerOpen = $state(false);
 
   function toggle() {
     expandedPref = !expandedPref;
@@ -72,6 +74,15 @@
   <div class="card-header">
     <div class="title-with-icon">
       <h3><Icon name="cpu" /> {i18n.t('system_title')}</h3>
+      <button
+        class="power-btn"
+        class:active={powerOpen}
+        aria-expanded={powerOpen}
+        onclick={() => (powerOpen = !powerOpen)}
+        title={i18n.t('power_menu')}
+      >
+        <Icon name="power" />
+      </button>
     </div>
     {#if detailsOpen}
       {#if uptime}<span class="uptime" title={i18n.t('system_uptime')}>{i18n.t('system_up', { time: uptime })}</span>{/if}
@@ -82,6 +93,8 @@
       </button>
     {/if}
   </div>
+
+  {#if powerOpen}<PowerButtons />{/if}
 
   <div class="section-label">
     {i18n.t('system_host')}{#if sys.info.arch}<span class="muted"> · {sys.info.arch}{sys.info.cores ? `, ${i18n.t('system_cores', { n: sys.info.cores })}` : ''}</span>{/if}
@@ -175,6 +188,26 @@
     font-size: 1rem;
     font-weight: 600;
     color: #f3f4f6;
+  }
+
+  .power-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: #151619;
+    border: 1px solid #282a30;
+    border-radius: 4px;
+    color: #9ca3af;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .power-btn:hover,
+  .power-btn.active {
+    border-color: #38bdf8;
+    color: #38bdf8;
   }
 
   .expand-btn {
