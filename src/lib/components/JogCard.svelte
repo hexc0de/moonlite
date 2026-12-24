@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import MotionLimits from './MotionLimits.svelte';
   import { moonraker } from '../moonraker.svelte';
   import { i18n } from '../i18n.svelte';
   import { ui } from '../ui.svelte';
@@ -229,6 +230,8 @@
       onchange={(e) => setSpeed(Number((e.target as HTMLInputElement).value))}
     />
   </div>
+
+  <MotionLimits />
 </div>
 
 <style>

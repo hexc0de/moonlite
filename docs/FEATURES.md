@@ -92,6 +92,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * Live Babystepping (Z-Offset): `±0.005`, `±0.01`, `±0.025`, `±0.05 mm`, with the current offset next to the title.
 * **Save** adds the current offset to the config (`Z_OFFSET_APPLY_PROBE`, or `Z_OFFSET_APPLY_ENDSTOP` when Z homes on a physical endstop). It works during a print, so an offset found on the first layer is kept even if the end macro resets it; writing it to `printer.cfg` waits until the print is over (see below).
 * Speed factor slider (20% – 250%, applied on release).
+* Live acceleration and speed limits (`MotionLimits.svelte`, `SET_VELOCITY_LIMIT`), capped at the values of `[printer]` in the config; the arrow button restores those. Slicers usually set the acceleration throughout the file, so during a print that field holds only until the next such line, which the card says; the speed limit stays.
 * Interlocked with the **Print Lock**: moves and homing are disabled while printing (allowed while paused); `Z-TILT` and `M84` are disabled while printing or paused.
 
 ### 2.5. ControlsCard (`src/lib/components/ControlsCard.svelte`)

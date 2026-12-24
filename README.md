@@ -31,7 +31,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Spoolman Integration**: Live active filament tracking with an authentic 3-spoke vector spool graphic reflecting real filament hex color, remaining weight/length, and recommended nozzle/bed temperatures. Pick the active spool from the list; before a print Moonlite warns when it holds too little filament or another material.
 * **Print History Tab**: Mainsail-style statistics with KPI summary, Donut completion rate, daily activity bars, searchable table, and 1-click reprint/delete.
 * **Calibration**: Bed screws drawn on a bed map with the turns they need, PID tuning for every heater, and input shaper tests with a comparison table.
-* **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
+* **Toolhead & Babystepping**: Jog buttons, live Z-offset adjustments (`±0.005` … `±0.05 mm`) that can be saved to the config, live acceleration and speed limits, and a Print Lock that blocks moves, homing, motors-off and calibration macros during a print.
 * **Flow & Pressure Advance**: Flow rate (`M221`) slider with ±1% steps and live pressure advance / smooth time editing (`SET_PRESSURE_ADVANCE`), usable while printing.
 * **Macros**: Pick the printer's macros you want as buttons and put them in order; macros with parameters open a small form with their defaults.
 * **G-code Console**: Real-time terminal with command history.

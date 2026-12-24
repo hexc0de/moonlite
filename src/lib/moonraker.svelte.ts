@@ -50,6 +50,9 @@ export interface PrinterState {
   toolhead: {
     position: [number, number, number, number];
     homed_axes: string;
+    /** Live limits of SET_VELOCITY_LIMIT / M204: mm/s and mm/s². */
+    max_velocity?: number;
+    max_accel?: number;
     axis_minimum?: number[];
     axis_maximum?: number[];
   };
