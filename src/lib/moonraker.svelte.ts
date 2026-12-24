@@ -1158,7 +1158,9 @@ class MoonrakerClient {
   }
 
   get hasLight(): boolean {
-    return this.objects.light !== null && this.state.misc.cameralight !== undefined;
+    // The reactive value alone: `objects` is not reactive, and testing it first would keep
+    // a card drawn before the subscription from ever noticing the light.
+    return this.state.misc.cameralight !== undefined;
   }
 
   toggleCameralight() {
