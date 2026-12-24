@@ -4,9 +4,9 @@
   import { i18n } from '../i18n.svelte';
   import { printCounts } from '../printCounts.svelte';
 
-  let { filename }: { filename: string } = $props();
+  let { filename, uuid }: { filename: string; uuid?: string } = $props();
 
-  let count = $derived(printCounts.get(filename));
+  let count = $derived(printCounts.get(filename, uuid));
 </script>
 
 {#if count}

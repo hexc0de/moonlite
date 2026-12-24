@@ -9,6 +9,8 @@ export interface ConfirmRequest {
   /** Button texts; "OK" and "Cancel" when absent. */
   okLabel?: string;
   backLabel?: string;
+  /** Shows a text field with this value; the answer is then read from `input`. */
+  input?: string;
   resolve: (ok: boolean) => void;
 }
 
@@ -50,6 +52,14 @@ class UiStore {
         },
       };
     });
+  }
+
+  /** Asks for a line of text; null when cancelled or left empty. */
+  async prompt(message: string, value: string, okLabel: string): Promise<string | null> {
+    const answer = this.confirm(message, { okLabel });
+    const dialog = this.dialog!;
+    dialog.input = value;
+    return (await answer) ? dialog.input?.trim() || null : null;
   }
 
   notify(text: string, type: Toast['type'] = 'info') {

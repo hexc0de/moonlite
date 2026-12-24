@@ -41,6 +41,7 @@ Moonlite is written from the ground up in **Svelte 5** and **TypeScript**:
 * **Checks Before a Print**: A warning when the file is sliced for another nozzle, printer model or material, or needs more filament than the spool has.
 * **Filament Sensor**: Switch the runout sensor on and off; a print start warns when it sees no filament.
 * **G-code Console**: Real-time terminal with command history.
+* **Folders**: Sort G-code files into folders, rename and move them.
 * **File Clean-up**: Find the G-code files nobody printed for months and delete them together.
 * **Drag & Drop Upload**: Drop G-code files anywhere on the page; progress and cancel included.
 * **Bed Mesh Heatmap**: 2D bed mesh heatmap with profile switching and 1-click calibration.

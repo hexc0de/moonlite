@@ -178,6 +178,7 @@ Placed at the bottom of Column 2 (under Fans and Macros):
 * File manager for files stored in Klipper's `gcodes/` root (including subfolders); refreshes automatically when files change.
 * Search and sort by Date, Name, or Size.
 * Cards view with 3D model thumbnails, slicer tags, and direct print/delete actions.
+* **Folders**: create, rename and delete (empty) folders, rename files and move the selected ones. A click on a folder shows only its files, and uploads go there. Moonraker would silently replace a file of the same name, so Moonlite looks first and leaves such files where they are. The print counters follow a renamed file by its `uuid`; the History tab keeps the old name, so its Reprint button is off for moved files.
 * **Clean up**: a filter shows the files that were neither printed nor uploaded for a month, 3 months or half a year, with their total size and the date of the last print. They are deleted like any other selection, after a confirmation that names the count and the size.
 * Upload several G-code files at once with the button, or drop them anywhere on the page, on every tab (`src/lib/uploads.svelte.ts`, `Uploads.svelte`). Files go one after another with a progress bar and a cancel button; a refusal of Moonraker (e.g. the file is being printed) is shown with its reason.
 

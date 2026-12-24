@@ -16,6 +16,8 @@
 
   interface GcodeFile {
     path: string;
+    /** Kept by Moonraker when the file is renamed or moved. */
+    uuid?: string;
     modified: number;
     size: number;
     estimated_time?: number;
@@ -110,6 +112,7 @@
         const meta = await moonraker.request('server.files.metadata', { filename: path }, { path: '/server/files/metadata' });
         const f = files.find((x) => x.path === path);
         if (meta && f) {
+          f.uuid = meta.uuid;
           f.estimated_time = meta.estimated_time;
           f.thumbnail = moonraker.thumbnailUrl(path, meta.thumbnails, 'small');
           f.thumbnailLarge = moonraker.thumbnailUrl(path, meta.thumbnails, 'largest');
@@ -131,15 +134,20 @@
   $effect(() => {
     const connected = moonraker.connected;
     void moonraker.filesVersion;
-    if (connected) untrack(() => loadFiles());
+    if (connected) {
+      untrack(() => {
+        loadFiles();
+        loadFolders();
+      });
+    }
   });
 
   let filteredFiles = $derived.by(() => {
     const q = searchQuery.toLowerCase();
-    let list = files.filter((f) => f.path.toLowerCase().includes(q));
+    let list = files.filter((f) => inFolder(f.path, folder) && f.path.toLowerCase().includes(q));
     if (staleDays && printCounts.loaded) {
       const since = Date.now() / 1000 - staleDays * DAY_S;
-      list = list.filter((f) => f.modified < since && lastPrint(f.path) < since);
+      list = list.filter((f) => f.modified < since && lastPrint(f) < since);
     }
     if (sortBy === 'date') {
       list.sort((a, b) => b.modified - a.modified);
@@ -148,7 +156,7 @@
     } else if (sortBy === 'size') {
       list.sort((a, b) => b.size - a.size);
     } else if (sortBy === 'prints') {
-      const done = (f: GcodeFile) => printCounts.counts[f.path]?.completed ?? 0;
+      const done = (f: GcodeFile) => printCounts.get(f.path, f.uuid)?.completed ?? 0;
       list.sort((a, b) => done(b) - done(a) || b.modified - a.modified);
     }
     return list;
@@ -164,9 +172,201 @@
     untrack(() => loadMetadata(pending));
   });
 
-  function lastPrint(path: string): number {
-    return printCounts.counts[path]?.last ?? 0;
+  function lastPrint(file: GcodeFile): number {
+    return printCounts.get(file.path, file.uuid)?.last ?? 0;
   }
+
+  // --- Folders ---------------------------------------------------------------
+
+  /** Folder on show; '' = files outside of any folder, null = all files. */
+  let folder = $state<string | null>(null);
+  /** Paths like "parts" and "parts/small". */
+  let folders = $state.raw<string[]>([]);
+  /** An answer from before a change made here must not undo it on the page. */
+  let foldersGeneration = 0;
+  let moving = $state(false);
+  /** More would only mean a loop of links. */
+  const MAX_FOLDERS = 200;
+  /** No folder can have this path. */
+  const NEW_FOLDER = '/';
+
+  const sorted = (paths: string[]) => paths.sort((a, b) => a.localeCompare(b));
+
+  function setFolders(paths: string[]) {
+    foldersGeneration++;
+    folders = sorted(paths);
+  }
+
+  const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+  const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+  const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
+
+  function inFolder(path: string, dir: string | null): boolean {
+    return dir === null || (dir === '' ? !path.includes('/') : path.startsWith(`${dir}/`));
+  }
+
+  const countIn = (dir: string | null) => files.filter((f) => inFolder(f.path, dir)).length;
+
+  async function loadFolders() {
+    const gen = ++foldersGeneration;
+    const first = folders.length === 0;
+    const found: string[] = [];
+    let level = [''];
+    try {
+      while (level.length && found.length < MAX_FOLDERS) {
+        const inside = await Promise.all(
+          level.map(async (dir) => {
+            const path = dir ? `gcodes/${dir}` : 'gcodes';
+            const res = await moonraker.call('server.files.get_directory', { path, extended: false });
+            const names: string[] = (res?.dirs ?? []).map((d: any) => d.dirname);
+            return names.filter((name) => !name.startsWith('.')).map((name) => join(dir, name)); // no thumbnails and the like
+          }),
+        );
+        level = inside.flat();
+        found.push(...level);
+        if (gen !== foldersGeneration) return;
+        // The printer needs about half a second per level: at the first load show what is known so far.
+        if (first) folders = sorted([...found]);
+      }
+      folders = sorted(found);
+      if (folder && !folders.includes(folder)) showFolder(null);
+    } catch (e) {
+      console.warn('Failed to list folders', e);
+    }
+  }
+
+  function showFolder(dir: string | null) {
+    folder = dir;
+    selected.clear();
+  }
+
+  // Uploads go to the folder on show.
+  $effect(() => {
+    uploads.folder = folder ?? '';
+    return () => {
+      uploads.folder = '';
+    };
+  });
+
+  /** A name Moonraker and Klipper can work with; tells the user when it is not. */
+  function validName(name: string): boolean {
+    const ok = !/[\/\\\p{Cc}]/u.test(name) && !name.startsWith('.');
+    if (!ok) ui.notify(i18n.t('name_invalid'), 'error');
+    return ok;
+  }
+
+  /** Everything there is right now: a move onto an existing file would silently replace it. */
+  async function takenPaths(): Promise<Set<string>> {
+    const list = await moonraker.call('server.files.list', { root: 'gcodes' });
+    if (!Array.isArray(list)) throw new Error('No file list');
+    return new Set([...list.map((f: any) => f.path as string), ...folders]);
+  }
+
+  async function createFolder(parent: string): Promise<string | null> {
+    const name = await ui.prompt(i18n.t(parent ? 'folder_new_in' : 'folder_new_name', { name: parent }), '', i18n.t('create_action'));
+    if (!name || !validName(name)) return null;
+    const path = join(parent, name);
+    if (folders.includes(path)) return path;
+    try {
+      await moonraker.call('server.files.post_directory', { path: `gcodes/${path}` });
+      setFolders([...folders, path]);
+      return path;
+    } catch (e) {
+      ui.notify(errorMessage(e), 'error');
+      return null;
+    }
+  }
+
+  async function newFolder() {
+    const path = await createFolder(folder ?? '');
+    if (path) showFolder(path);
+  }
+
+  async function rename(path: string, isFolder = false) {
+    const old = baseName(path);
+    let name = await ui.prompt(i18n.t('rename_question', { name: old }), old, i18n.t('rename_action'));
+    if (!name || name === old || !validName(name)) return;
+    if (!isFolder && !GCODE_EXT.test(name)) name += old.match(GCODE_EXT)?.[0] ?? '.gcode';
+    const dest = join(parentOf(path), name);
+    if (dest === path) return;
+    try {
+      if ((await takenPaths()).has(dest)) {
+        ui.notify(i18n.t('name_taken', { name }), 'error');
+        return;
+      }
+      await moonraker.call('server.files.move', { source: `gcodes/${path}`, dest: `gcodes/${dest}` });
+      if (isFolder) {
+        const moved = (p: string) => (p === path || p.startsWith(`${path}/`) ? dest + p.slice(path.length) : p);
+        setFolders(folders.map(moved));
+        files = files.map((f) => ({ ...f, path: moved(f.path) }));
+        showFolder(dest);
+      } else applyMove(path, dest);
+    } catch (e) {
+      ui.notify(errorMessage(e), 'error');
+    }
+  }
+
+  /** The list is right at once; Moonraker's notification reloads it a moment later. */
+  function applyMove(path: string, dest: string) {
+    files = files.map((f) => (f.path === path ? { ...f, path: dest } : f));
+    selected.delete(path);
+  }
+
+  async function moveSelected(target: string) {
+    if (target === NEW_FOLDER) {
+      const created = await createFolder(folder ?? '');
+      if (!created) return;
+      target = created;
+    }
+    const paths = files.map((f) => f.path).filter((p) => selected.has(p) && !isLocked(p) && parentOf(p) !== target);
+    if (!paths.length || moving) return;
+    moving = true;
+    let done = 0;
+    const errors: string[] = [];
+    try {
+      const taken = await takenPaths();
+      for (const path of paths) {
+        const dest = join(target, baseName(path));
+        if (taken.has(dest)) {
+          errors.push(i18n.t('name_taken', { name: baseName(path) }));
+          continue;
+        }
+        try {
+          await moonraker.call('server.files.move', { source: `gcodes/${path}`, dest: `gcodes/${dest}` });
+          taken.add(dest);
+          applyMove(path, dest);
+          done++;
+        } catch (e) {
+          errors.push(errorMessage(e));
+        }
+      }
+    } catch (e) {
+      errors.push(errorMessage(e));
+    } finally {
+      moving = false;
+    }
+    if (done) ui.notify(i18n.t('moved_many', { count: done }), 'success');
+    if (errors.length) ui.notify(i18n.t('move_failed', { count: paths.length - done, error: errors[0] }), 'error');
+  }
+
+  /** Only an empty folder. The thumbnails of files that were in it stay behind in ".thumbs". */
+  async function deleteFolder(path: string) {
+    if (!(await ui.confirm(i18n.t('folder_delete_confirm', { name: path }), { danger: true, okLabel: i18n.t('folder_delete') }))) return;
+    try {
+      const inside = await moonraker.call('server.files.get_directory', { path: `gcodes/${path}`, extended: false });
+      if (!inside?.files?.length && inside?.dirs?.length === 1 && inside.dirs[0].dirname === '.thumbs') {
+        await moonraker.call('server.files.delete_directory', { path: `gcodes/${path}/.thumbs`, force: true });
+      }
+      await moonraker.call('server.files.delete_directory', { path: `gcodes/${path}`, force: false });
+      setFolders(folders.filter((f) => f !== path));
+      showFolder(null);
+    } catch (e) {
+      ui.notify(errorMessage(e), 'error');
+    }
+  }
+
+  let folderEmpty = $derived(!!folder && countIn(folder) === 0 && !folders.some((f) => f.startsWith(`${folder}/`)));
+  let folderLocked = $derived(printActive && !!folder && inFolder(moonraker.state.print.filename, folder));
 
   function totalSize(list: GcodeFile[]): string {
     return formatBytes(list.reduce((sum, f) => sum + f.size, 0));
@@ -368,6 +568,34 @@
     {/if}
   </div>
 
+  <div class="folder-bar">
+    {#if folders.length}
+      <button class="folder" class:active={folder === null} onclick={() => showFolder(null)}>{i18n.t('folder_all')} <i>{files.length}</i></button>
+      <button class="folder" class:active={folder === ''} onclick={() => showFolder('')}>{i18n.t('folder_none')} <i>{countIn('')}</i></button>
+      {#each folders as dir (dir)}
+        <button class="folder" class:active={folder === dir} onclick={() => showFolder(dir)}>
+          <Icon name="folder" /> {dir} <i>{countIn(dir)}</i>
+        </button>
+      {/each}
+    {/if}
+    <button class="folder new" onclick={newFolder}><Icon name="plus" /> {i18n.t('folder_new')}</button>
+    {#if folder}
+      {@const open = folder}
+      <button class="btn-row" disabled={folderLocked} onclick={() => rename(open, true)} title={i18n.t('folder_rename')} aria-label={i18n.t('folder_rename')}>
+        <Icon name="edit" />
+      </button>
+      <button
+        class="btn-row btn-delete"
+        disabled={!folderEmpty}
+        onclick={() => deleteFolder(open)}
+        title={i18n.t(folderEmpty ? 'folder_delete' : 'folder_not_empty')}
+        aria-label={i18n.t('folder_delete')}
+      >
+        <Icon name="trash" />
+      </button>
+    {/if}
+  </div>
+
   {#if staleDays > 0 && selected.size === 0 && filteredFiles.length > 0}
     <div class="selection-bar stale-bar">
       <span class="stale-info">{i18n.t('stale_info', { count: filteredFiles.length, size: totalSize(filteredFiles) })}</span>
@@ -380,6 +608,22 @@
       <span class="selection-count">
         {i18n.t('selected_count', { count: selected.size })} · {totalSize(files.filter((f) => selected.has(f.path)))}
       </span>
+      <select
+        class="move-select"
+        value=""
+        disabled={deleting || moving}
+        onchange={(e) => {
+          const target = e.currentTarget.value;
+          e.currentTarget.value = '';
+          void moveSelected(target.slice(1));
+        }}
+        aria-label={i18n.t('move_to')}
+      >
+        <option value="" disabled hidden>{i18n.t('move_to')}</option>
+        {#if folders.length}<option value="/">{i18n.t('folder_none')}</option>{/if}
+        {#each folders as dir (dir)}<option value="/{dir}">{dir}</option>{/each}
+        <option value="/{NEW_FOLDER}">{i18n.t('folder_new')}…</option>
+      </select>
       <button class="btn btn-secondary btn-sm" onclick={() => selected.clear()} disabled={deleting}>
         {i18n.t('clear_selection')}
       </button>
@@ -451,11 +695,11 @@
               </td>
 
               <td class="td-filename">
-                <div class="file-title" title={file.path}>{file.path}</div>
+                <div class="file-title" title={file.path}>{folder ? file.path.slice(folder.length + 1) : file.path}</div>
               </td>
 
               {#if columns.has('prints')}
-                <td><PrintCount filename={file.path} /></td>
+                <td><PrintCount filename={file.path} uuid={file.uuid} /></td>
               {/if}
               {#if columns.has('material')}
                 <td><MaterialTag type={file.filament_type} colors={file.filament_colors} /></td>
@@ -494,7 +738,7 @@
                 </td>
               {/if}
               {#if showLast}
-                <td class="font-mono text-muted">{lastPrint(file.path) ? formatDate(lastPrint(file.path)) : '—'}</td>
+                <td class="font-mono text-muted">{lastPrint(file) ? formatDate(lastPrint(file)) : '—'}</td>
               {/if}
 
               <td class="td-actions">
@@ -512,7 +756,16 @@
                   {/if}
 
                   <button
-                    class="btn-delete"
+                    class="btn-row"
+                    disabled={isLocked(file.path)}
+                    onclick={() => rename(file.path)}
+                    title={i18n.t('rename_action')}
+                    aria-label={i18n.t('rename_action')}
+                  >
+                    <Icon name="edit" />
+                  </button>
+                  <button
+                    class="btn-row btn-delete"
                     onclick={() => deleteFile(file.path)}
                     title={i18n.t('delete_action')}
                   >
@@ -730,6 +983,7 @@
 
   .selection-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 8px 16px;
@@ -835,7 +1089,7 @@
     line-height: 1.2;
   }
 
-  .btn-delete {
+  .btn-row {
     background: none;
     border: none;
     color: #9ca3af;
@@ -844,9 +1098,62 @@
     padding: 6px;
     border-radius: 4px;
   }
-  .btn-delete:hover {
-    color: #ef4444;
+  .btn-row:hover:not(:disabled) {
+    color: #f3f4f6;
     background: #282a30;
+  }
+  .btn-delete:hover:not(:disabled) {
+    color: #ef4444;
+  }
+  .btn-row:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .folder-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .folder {
+    max-width: 100%;
+    padding: 5px 10px;
+    background: #18191c;
+    border: 1px solid #282a30;
+    border-radius: 6px;
+    color: #d1d5db;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+    text-align: left;
+    cursor: pointer;
+  }
+  .folder:hover {
+    border-color: #4b5563;
+  }
+  .folder.active {
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .folder.new {
+    border-style: dashed;
+    color: #9ca3af;
+  }
+  .folder i {
+    font-style: normal;
+    color: #6b7280;
+  }
+
+  .move-select {
+    max-width: 180px;
+    min-width: 0;
+    padding: 6px 8px;
+    background: #121316;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    color: #d1d5db;
+    font-size: 0.8rem;
+    cursor: pointer;
   }
 
   .loading-state, .empty-state {

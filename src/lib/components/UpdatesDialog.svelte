@@ -54,7 +54,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && !ui.dialog && onclose()} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && !e.defaultPrevented && !ui.dialog && onclose()} />
 
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div

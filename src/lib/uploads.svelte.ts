@@ -7,13 +7,17 @@ export const GCODE_EXT = /\.(gcode|gco|g)$/i;
 
 interface Job {
   file: File;
-  /** Fixed when the file is added, so a printer switch cannot redirect it. */
+  /** Both fixed when the file is added, so a switch of the printer or folder cannot redirect it. */
   url: string;
+  folder: string;
 }
 
 class UploadStore {
   /** File being sent, with the number of files waiting behind it. */
   current = $state<{ name: string; percent: number; waiting: number } | null>(null);
+
+  /** Where new files go: the folder open in the Files tab, '' = the top level. */
+  folder = '';
 
   private queue: Job[] = [];
   private xhr: XMLHttpRequest | null = null;
@@ -21,7 +25,7 @@ class UploadStore {
   add(files: Iterable<File>) {
     const url = moonraker.apiUrl('/server/files/upload');
     for (const file of files) {
-      if (GCODE_EXT.test(file.name)) this.queue.push({ file, url });
+      if (GCODE_EXT.test(file.name)) this.queue.push({ file, url, folder: this.folder });
       else ui.notify(i18n.t('upload_not_gcode', { name: file.name }), 'error');
     }
     if (this.current) this.current.waiting = this.queue.length;
@@ -48,7 +52,7 @@ class UploadStore {
   }
 
   /** Resolves to null when done, '' when cancelled, else to an error text. fetch() reports no upload progress. */
-  private send({ file, url }: Job): Promise<string | null> {
+  private send({ file, url, folder }: Job): Promise<string | null> {
     return new Promise((resolve) => {
       const xhr = (this.xhr = new XMLHttpRequest());
       const done = (result: string | null) => {
@@ -64,6 +68,7 @@ class UploadStore {
       xhr.onabort = () => done('');
       const form = new FormData();
       form.append('root', 'gcodes');
+      if (folder) form.append('path', folder);
       form.append('file', file, file.name);
       xhr.send(form);
     });

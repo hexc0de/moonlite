@@ -19,6 +19,7 @@
     estimated_time?: number;
     filament_total?: number;
     filament_weight?: number;
+    uuid?: string;
     thumbnail?: string;
     thumbnailLarge?: string;
   }
@@ -180,6 +181,7 @@
             modified: f.modified,
             size: f.size,
             estimated_time: meta?.estimated_time,
+            uuid: meta?.uuid,
             filament_total: meta?.filament_total,
             filament_weight: meta?.filament_weight_total,
             thumbnail: moonraker.thumbnailUrl(f.path, meta?.thumbnails, 'small'),
@@ -345,8 +347,8 @@
                     <span class="sep">&nbsp;|&nbsp;</span>
                   {/if}
                   <span>{i18n.t('print_time')}: {file.estimated_time ? formatTime(file.estimated_time) : '—'}</span>
-                  {#if printCounts.get(file.path)}
-                    {@const count = printCounts.get(file.path)!}
+                  {#if printCounts.get(file.path, file.uuid)}
+                    {@const count = printCounts.get(file.path, file.uuid)!}
                     <span class="sep">&nbsp;|&nbsp;</span>
                     <span
                       class="recent-count"

@@ -3,9 +3,18 @@
   import { i18n } from '../i18n.svelte';
 
   let okButton = $state<HTMLButtonElement | null>(null);
+  let field = $state<HTMLInputElement | null>(null);
 
   $effect(() => {
-    if (ui.dialog && okButton) okButton.focus();
+    if (!ui.dialog) return;
+    if (!field) {
+      okButton?.focus();
+      return;
+    }
+    field.focus();
+    // A file name is mostly changed before its extension.
+    const dot = field.value.lastIndexOf('.');
+    field.setSelectionRange(0, dot > 0 ? dot : field.value.length);
   });
 
   function onKeydown(e: KeyboardEvent) {
@@ -32,6 +41,19 @@
       onkeydown={(e) => e.stopPropagation()}
     >
       <p id="dialog-message" class="message">{dialog.message}</p>
+      {#if dialog.input !== undefined}
+        <input
+          type="text"
+          bind:this={field}
+          bind:value={dialog.input}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') dialog.resolve(true);
+            else if (e.key === 'Escape') dialog.resolve(false);
+          }}
+          aria-labelledby="dialog-message"
+          spellcheck="false"
+        />
+      {/if}
       <div class="actions">
         <button class="btn btn-cancel" onclick={() => dialog.resolve(false)}>{dialog.backLabel ?? i18n.t('dialog_cancel')}</button>
         <button
@@ -87,6 +109,22 @@
     line-height: 1.45;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 8px 12px;
+    background: #121316;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    color: #f3f4f6;
+    font-size: 0.88rem;
+  }
+  input:focus {
+    outline: none;
+    border-color: #38bdf8;
   }
 
   .actions {

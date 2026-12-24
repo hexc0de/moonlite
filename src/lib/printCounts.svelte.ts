@@ -31,13 +31,18 @@ interface CountedJob {
   start_time?: number;
   print_duration?: number;
   total_duration?: number;
-  metadata?: { estimated_time?: number; printer_model?: string };
+  metadata?: { estimated_time?: number; printer_model?: string; uuid?: string };
 }
 
 class PrintCounts {
   /** filename -> counters. Replaced as a whole on change (raw state, not deeply reactive). */
   counts = $state.raw<Record<string, PrintCount>>({});
   loaded = $state(false);
+  /**
+   * uuid of the file -> name it was printed under -> counters. Moonraker keeps the uuid when a file is
+   * renamed or moved, while the history keeps the old name.
+   */
+  private byUuid = $state.raw<Record<string, Record<string, PrintCount>>>({});
 
   /** Latest finished prints, newest first. */
   private paces = $state.raw<PrintPace[]>([]);
@@ -64,16 +69,22 @@ class PrintCounts {
     });
   }
 
-  /** Counters for a file; undefined until the history has been loaded. */
-  get(filename: string): PrintCount | undefined {
+  /** Counters for a file, with the uuid also those of its earlier names; undefined until the history has been loaded. */
+  get(filename: string, uuid?: string): PrintCount | undefined {
     if (!this.loaded) return undefined;
-    return this.counts[filename] ?? NEVER;
+    let sum = this.counts[filename] ?? NEVER;
+    for (const [name, c] of Object.entries((uuid && this.byUuid[uuid]) || {})) {
+      if (name === filename) continue;
+      sum = { completed: sum.completed + c.completed, failed: sum.failed + c.failed, last: Math.max(sum.last, c.last) };
+    }
+    return sum;
   }
 
   /** Forget the counters (another printer was selected); an unfinished load is ignored. */
   reset() {
     this.generation++;
     this.counts = {};
+    this.byUuid = {};
     this.paces = [];
     this.models = {};
     this.loaded = false;
@@ -83,6 +94,7 @@ class PrintCounts {
   async load() {
     const gen = ++this.generation;
     const next: Record<string, PrintCount> = {};
+    const byUuid: Record<string, Record<string, PrintCount>> = {};
     const paces: PrintPace[] = [];
     const models: Record<string, number> = {};
     try {
@@ -96,12 +108,15 @@ class PrintCounts {
         const jobs: CountedJob[] = res?.jobs ?? [];
         for (const job of jobs) {
           add(next, job, 1);
+          const uuid = job.metadata?.uuid;
+          if (uuid) add((byUuid[uuid] ??= {}), job, 1);
           addModel(models, job);
           if (paces.length < PACE_JOBS) paces.push(...paceOf(job));
         }
         if (jobs.length < PAGE_SIZE || start + PAGE_SIZE >= (res?.count ?? 0)) break;
       }
       this.counts = next;
+      this.byUuid = byUuid;
       this.paces = paces;
       this.models = models;
       this.loaded = true;
@@ -120,6 +135,12 @@ class PrintCounts {
     const next = { ...this.counts };
     add(next, job, delta);
     this.counts = next;
+    const uuid = job.metadata?.uuid;
+    if (uuid) {
+      const names = { ...this.byUuid[uuid] };
+      add(names, job, delta);
+      this.byUuid = { ...this.byUuid, [uuid]: names };
+    }
   }
 }
 
